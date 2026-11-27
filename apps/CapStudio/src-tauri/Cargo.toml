@@ -1,13 +1,13 @@
 [package]
-name = "capstudio-editor"
-description = "CapStudioEditor"
+name = "capstudio"
+description = "CapStudio"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [lib]
 # distinct lib name avoids a bin/lib name clash on Windows
-name = "capstudio_editor_lib"
+name = "capstudio_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

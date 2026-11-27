@@ -2,8 +2,8 @@
 
 Screen recording and editing for Windows and macOS.
 
-- **CapStudioRecorder**: records the screen
-- **CapStudioEditor**: edits recordings
+- **CapStudio**: the main app for editing recordings
+- **CapStudioRecorder**: the screen recorder, launched from CapStudio or used on its own
 
 ## Download
 
@@ -16,7 +16,7 @@ Requires [Rust](https://www.rust-lang.org/tools/install), [Node.js](https://node
 ```sh
 npm install
 npm run tauri --workspace apps/CapStudioRecorder -- build
-npm run tauri --workspace apps/CapStudioEditor -- build
+npm run tauri --workspace apps/CapStudio -- build
 ```
 
 ## License
