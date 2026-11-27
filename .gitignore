@@ -1,0 +1,20 @@
+# Rust
+target/
+
+# Tauri generated schemas
+**/gen/schemas/
+
+# Node / web UI
+node_modules/
+dist/
+*.local
+*.log
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local recordings
+recordings/
