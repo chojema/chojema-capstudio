@@ -1,8 +1,12 @@
-# Chojema CapStudio
+<p align="center"><img src="apps/CapStudio/src-tauri/icons/128x128@2x.png" width="112" height="112" alt="CapStudio 앱 아이콘"></p>
+
+<h1 align="center">Chojema CapStudio</h1>
 
 **한국어** | [English](README.en.md)
 
 CapStudio는 Windows와 macOS용 화면 녹화 및 동영상 편집기입니다. 화면을 녹화하거나 영상, 사진, 오디오를 가져와 타임라인에서 편집하고 MP4로 내보냅니다.
+
+![CapStudio 편집 화면. 왼쪽에 소스 미디어, 가운데에 프로그램 모니터, 오른쪽에 클립 속성, 아래에 제목·화면·내레이션 트랙이 있는 타임라인이 보입니다.](docs/images/editor-ko.png)
 
 ## 편집
 

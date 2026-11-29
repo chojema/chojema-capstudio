@@ -1,8 +1,12 @@
-# Chojema CapStudio
+<p align="center"><img src="apps/CapStudio/src-tauri/icons/128x128@2x.png" width="112" height="112" alt="CapStudio app icon"></p>
+
+<h1 align="center">Chojema CapStudio</h1>
 
 [한국어](README.md) | **English**
 
 CapStudio is a screen recorder and video editor for Windows and macOS. Record your screen or import video, photos, and audio, edit them on the timeline, and export an MP4.
+
+![The CapStudio editor with source media on the left, the program monitor in the center, clip properties on the right, and a timeline with title, screen, and narration tracks below.](docs/images/editor-en.png)
 
 ## Editing
 
