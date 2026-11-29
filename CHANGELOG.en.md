@@ -4,6 +4,10 @@
 
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [0.14.0] - 2026-11-29
+
+- Add a **Pan** button to the program monitor so moving objects and moving the view are separate. With Pan on, dragging moves the whole canvas view and leaves objects in place. With Pan off, dragging only selects and moves objects; the middle button and the wheel still move the view at any time.
+
 ## [0.13.0] - 2026-11-29
 
 - Select multiple timeline clips. `Ctrl/Cmd`+click adds or removes a clip, `Shift`+click selects a range, dragging across an empty part of a track selects the clips it touches (`Shift` or `Ctrl/Cmd` adds to the selection), and `Ctrl/Cmd+A` selects all.

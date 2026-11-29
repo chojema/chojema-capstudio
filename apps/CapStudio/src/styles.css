@@ -114,7 +114,7 @@ h3 { font-size: 12px; font-weight: 700; }
 .media-details { display: flex; flex-wrap: wrap; gap: 6px 12px; color: var(--dim); font-size: 11px; margin-top: 5px; }
 
 .monitor { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
-.viewer { position: relative; min-height: 0; min-width: 0; overflow: hidden; padding: 10px; background: #131419; container-type: size; cursor: grab; touch-action: none; }
+.viewer { position: relative; min-height: 0; min-width: 0; overflow: hidden; padding: 10px; background: #131419; container-type: size; touch-action: none; }
 .viewer[data-panning], .viewer[data-panning] .screen { cursor: grabbing; }
 /* Centered, then offset by the pan; the canvas may be dragged anywhere at any zoom. */
 .screen { position: absolute; left: 50%; top: 50%; transform: translate(calc(-50% + var(--pan-x, 0px)), calc(-50% + var(--pan-y, 0px))); width: calc(min(100cqw, 100cqh * var(--ratio, 1.7778)) * var(--canvas-zoom, 1)); aspect-ratio: var(--ratio, 1.7778); overflow: hidden; background: #08090c; outline: 1px solid #292b34; display: grid; place-items: center; }
@@ -124,7 +124,8 @@ h3 { font-size: 12px; font-weight: 700; }
 .screen[data-dragging] { cursor: grabbing; }
 .canvas-tool { display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 3px 7px; color: #eee7ff; background: #312b40; border-color: #625579; font-size: 11px; }
 .canvas-tool svg { width: 15px; height: 15px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-#canvas-crop[aria-pressed="true"] { color: #201734; border-color: #c2a9fa; background: #c2a9fa; }
+.viewer[data-pan], .viewer[data-pan] .screen { cursor: grab; }
+#canvas-crop[aria-pressed="true"], #canvas-pan[aria-pressed="true"] { color: #201734; border-color: #c2a9fa; background: #c2a9fa; }
 #reset-transform { margin-top: 6px; }
 .canvas-frame, .canvas-rotate { position: absolute; z-index: 2; }
 .canvas-frame { outline: 1px solid #d6c6ff; pointer-events: none; }

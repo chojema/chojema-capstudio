@@ -54,7 +54,7 @@ const messages = defineMessages({
     resetTransform: "변형 초기화", transformReset: "위치, 크기, 회전과 자르기를 초기화했습니다.",
     saveFrame: "현재 프레임을 PNG로 저장", frameSaved: "PNG를 저장했습니다.", frameLocation: "프로젝트를 먼저 저장하면 같은 폴더에 PNG를 저장합니다.", frameOutside: "재생 헤드를 타임라인의 편집 구간으로 옮기세요.",
     detachAudio: "영상과 오디오 분리", detachedAudio: "오디오를 아래 트랙에 분리했습니다.",
-    appAbout: "앱 정보", githubRepo: "GitHub 저장소", zoomFit: "타임라인 전체 보기", canvasZoomIn: "캔버스 확대", canvasZoomOut: "캔버스 축소", canvasZoomFit: "캔버스를 화면에 맞춤(Ctrl/Cmd+휠로 확대·축소, 빈 곳이나 가운데 버튼으로 끌어 이동)", zoomOut: "타임라인 축소", zoomIn: "타임라인 확대",
+    appAbout: "앱 정보", githubRepo: "GitHub 저장소", zoomFit: "타임라인 전체 보기", canvasZoomIn: "캔버스 확대", canvasZoomOut: "캔버스 축소", canvasZoomFit: "캔버스를 화면에 맞춤(Ctrl/Cmd+휠로 확대·축소)", panMode: "화면 이동", panModeHelp: "켜면 끌어서 캔버스 화면 전체를 옮겨 봅니다. 개체는 움직이지 않습니다. 가운데 버튼으로 끌어도 옮길 수 있습니다.", zoomOut: "타임라인 축소", zoomIn: "타임라인 확대",
     zoom: "확대", first: "처음으로", back: "이전 프레임", play: "재생", pause: "일시 정지", forward: "다음 프레임", last: "끝으로",
     hideTrack: "끄기", showTrack: "켜기", addToTimeline: "타임라인에 추가",
     trackTitle: "트랙 이름", trackState: "트랙 상태", trackActive: "활성", trackMuteAudio: "오디오 끔", trackMuteVideo: "오디오만", trackOff: "비활성",
@@ -126,7 +126,7 @@ const messages = defineMessages({
     resetTransform: "Reset Transform", transformReset: "Position, scale, rotation, and crop reset.",
     saveFrame: "Save Current Frame as PNG", frameSaved: "PNG saved.", frameLocation: "Save the project first to place the PNG in its folder.", frameOutside: "Move the playhead inside the edited timeline.",
     detachAudio: "Separate video and audio", detachedAudio: "Audio moved to a separate track below the video.",
-    appAbout: "About", githubRepo: "GitHub repository", zoomFit: "Fit timeline", canvasZoomIn: "Zoom in canvas", canvasZoomOut: "Zoom out canvas", canvasZoomFit: "Fit canvas to view (Ctrl/Cmd+wheel to zoom; drag an empty area or with the middle button to pan)", zoomOut: "Zoom out", zoomIn: "Zoom in",
+    appAbout: "About", githubRepo: "GitHub repository", zoomFit: "Fit timeline", canvasZoomIn: "Zoom in canvas", canvasZoomOut: "Zoom out canvas", canvasZoomFit: "Fit canvas to view (Ctrl/Cmd+wheel to zoom)", panMode: "Pan", panModeHelp: "When on, dragging moves the whole canvas view instead of objects. You can also drag with the middle button.", zoomOut: "Zoom out", zoomIn: "Zoom in",
     zoom: "Zoom", first: "Go to start", back: "Previous frame", play: "Play", pause: "Pause", forward: "Next frame", last: "Go to end",
     hideTrack: "Disable", showTrack: "Enable", addToTimeline: "Add to timeline",
     trackTitle: "Track name", trackState: "Track state", trackActive: "Active", trackMuteAudio: "Mute audio", trackMuteVideo: "Audio only", trackOff: "Off",
@@ -1320,7 +1320,7 @@ function updateControls() {
   button("zoom-out").setAttribute("aria-label", t("zoomOut"));
   button("zoom-in").title = t("zoomIn");
   button("zoom-in").setAttribute("aria-label", t("zoomIn"));
-  for (const [id, key] of [["canvas-zoom-out", "canvasZoomOut"], ["canvas-zoom-in", "canvasZoomIn"], ["canvas-zoom-fit", "canvasZoomFit"]] as const) {
+  for (const [id, key] of [["canvas-zoom-out", "canvasZoomOut"], ["canvas-zoom-in", "canvasZoomIn"], ["canvas-zoom-fit", "canvasZoomFit"], ["canvas-pan", "panModeHelp"]] as const) {
     button(id).title = t(key);
     button(id).setAttribute("aria-label", t(key));
   }
@@ -3681,9 +3681,16 @@ viewer.addEventListener("wheel", (event) => {
     setCanvasPan(panX - event.deltaX * unit, panY - event.deltaY * unit);
   }
 }, { passive: false });
-// The screen handler runs first: a left press on a clip starts canvasDrag, so only empty areas pan; the middle button pans anywhere.
+// Moving objects and moving the view are separate: the left button pans only in pan mode; the middle button always pans.
+let panMode = false;
+button("canvas-pan").onclick = () => {
+  panMode = !panMode;
+  button("canvas-pan").setAttribute("aria-pressed", String(panMode));
+  viewer.toggleAttribute("data-pan", panMode);
+  screen.removeAttribute("data-movable");
+};
 viewer.addEventListener("pointerdown", (event) => {
-  if (!event.isPrimary || canvasDrag || (event.button !== 0 && event.button !== 1)) return;
+  if (!event.isPrimary || canvasDrag || !(event.button === 1 || (event.button === 0 && panMode))) return;
   event.preventDefault();
   const start = { x: event.clientX - panX, y: event.clientY - panY };
   viewer.setPointerCapture(event.pointerId);
@@ -3700,7 +3707,7 @@ viewer.addEventListener("pointerdown", (event) => {
   viewer.addEventListener("pointercancel", end);
 });
 screen.onpointerdown = (event) => {
-  if (event.button !== 0 || !event.isPrimary || busy || sourcePreview || canvasDrag) return;
+  if (event.button !== 0 || !event.isPrimary || busy || sourcePreview || canvasDrag || panMode) return;
   const grip = (event.target as HTMLElement).dataset.canvasHandle as CanvasGrip | undefined;
   const point = monitorPoint(event);
   const item = grip ? selectedCanvasItem() : hitCanvas(point);
@@ -3724,7 +3731,7 @@ screen.onpointerdown = (event) => {
 screen.onpointermove = (event) => {
   const point = monitorPoint(event);
   if (!canvasDrag) {
-    screen.toggleAttribute("data-movable", !busy && !sourcePreview && Boolean(hitCanvas(point)));
+    screen.toggleAttribute("data-movable", !busy && !sourcePreview && !panMode && Boolean(hitCanvas(point)));
     return;
   }
   if (canvasDrag.pointer !== event.pointerId) return;

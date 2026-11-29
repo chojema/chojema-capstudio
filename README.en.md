@@ -15,7 +15,7 @@ CapStudio is a screen recorder and video editor for Windows and macOS. Record yo
 - Drop one of seven transitions (fade, fade through black, wipe, push, circle, dissolve, zoom) across two touching clips or on the front or back of a single clip.
 - Change the speed of video and audio clips from 0.25× to 4×. Audio keeps its pitch.
 - Audio clips and video with sound show waveforms. Apply volume, audio fade in and out, and noise reduction, and separate a video's audio onto its own track.
-- The program monitor can be landscape 720p, 1080p, or 4K, vertical 1080p, square 1080p, or a custom size. The camera button saves the current frame as a PNG. Zoom the monitor view from 10% to 1600% with its `−` and `+` buttons, `Ctrl/Cmd`+wheel, or a pinch, and pan by dragging an empty area or with the middle button.
+- The program monitor can be landscape 720p, 1080p, or 4K, vertical 1080p, square 1080p, or a custom size. The camera button saves the current frame as a PNG. Zoom the monitor view from 10% to 1600% with its `−` and `+` buttons, `Ctrl/Cmd`+wheel, or a pinch, and move the view by turning on **Pan** or dragging with the middle button. With Pan off, dragging only moves objects.
 
 ## Export
 
