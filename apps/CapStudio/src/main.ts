@@ -5,7 +5,7 @@ import { currentLang, defineMessages, setupLanguage } from "../../../shared/i18n
 import { FPS, LIMIT, MAX_KEYFRAMES, MAX_SCALE, MAX_TRANSITION, DEFAULT_MORPH, audioFade, cleanAudioEffects, clipAudio, clipKind, clipOpacity, curveValue, cropSides, cutTransitionSplit, defaultClipVolume, duration, emptyCrop, getTrackMode, maskModes, morphOffset, morphPose, morphSpan, motionAxes, motionTime, fadeFrames, fadeKeys, isStill, newProject, outputSizes, placement, replaceClipInTimeline, splitClip, timecode, trackModes, validClip, withKeyframe, withMorphKey, transitionKinds } from "./project";
 import type { AudioEffectKind, MaskMode, ReplaceMode, Transition, TransitionKind, Clip, CropSide, CursorFx, Kind, Media, MorphPose, Project, TrackMode, Transform } from "./project";
 import { MAX_SPEED, MIN_SPEED, clipSpeed, cursorSample, regionRect, sourceSpan, speedable, trimClip, zoomKeys, zoomView } from "./project";
-import { drawGraphic, graphicWidth, graphicHeight } from "./graphics";
+import { calloutTail, drawGraphic, graphicWidth, graphicHeight } from "./graphics";
 import type { Graphic, GraphicKind, TextAlignment } from "./graphics";
 import { isRegionKind, isTextKind } from "./graphics";
 import { SNAP_GRID_OPTIONS, angleAt, canvasPoint, computeAlignDeltas, contains, cropBounds, cssTransform, fullBounds, intersect, limitedPose, normalizeRotation, objectAlpha, poseBox, resizeFactor, scalePose, setCrop, snapLines, snapOffset, sourcePoint } from "./canvas-geometry";
@@ -914,7 +914,11 @@ function syncTracks() {
       const box = actions.getBoundingClientRect();
       openTrackMenu(i, { x: box.right, y: box.bottom });
     };
-    head.append(title, actions);
+    const maskBadge = element("span", "track-mask-badge");
+    maskBadge.dataset.trackMask = String(i);
+    maskBadge.hidden = true;
+    maskBadge.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="1.5"/><circle cx="8" cy="8" r="2.8" fill="currentColor" opacity=".4"/><circle cx="8" cy="8" r="2.8"/></svg>';
+    head.append(title, maskBadge, actions);
     const modeSelect = element("select", "track-mode");
     modeSelect.dataset.trackMode = String(i);
     for (const mode of trackModes) modeSelect.add(new Option("", mode));
@@ -1003,10 +1007,20 @@ function renderTimeline() {
   for (const row of rows) {
     const track = rowTrack(row);
     const mode = trackMode(track);
+    const trackClips = project.clips.filter((entry) => entry.track === track);
+    const trackMasked = trackClips.some((entry) => Boolean(entry.mask));
     row.toggleAttribute("data-muted", mode === "off");
+    row.toggleAttribute("data-masked", trackMasked);
     row.dataset.mode = mode;
+    const trackLabel = document.querySelector<HTMLElement>(`.track-label[data-track-label="${track}"]`);
+    trackLabel?.toggleAttribute("data-masked", trackMasked);
+    const trackMaskBadge = document.querySelector<HTMLElement>(`.track-mask-badge[data-track-mask="${track}"]`);
+    if (trackMaskBadge) {
+      trackMaskBadge.hidden = !trackMasked;
+      trackMaskBadge.title = t("layerMask");
+    }
     const children: HTMLElement[] = [];
-    for (const clip of project.clips.filter((entry) => entry.track === track)) {
+    for (const clip of trackClips) {
       const media = findMedia(clip.mediaId);
       const block = element("button", "clip");
       block.dataset.clip = clip.id;
@@ -1016,7 +1030,15 @@ function renderTimeline() {
       block.style.left = clip.start * scale / FPS + "px";
       block.style.width = Math.max(2, clip.length * scale / FPS - 1) + "px";
       block.toggleAttribute("data-missing", Boolean(media?.missing));
-      block.title = (media?.name || t("missing")) + " · " + timecode(clip.length) + (media?.missing ? "\n" + t("missing") : "");
+      const maskModeKey = clip.mask && ({ alpha: "maskAlpha", alphaInvert: "maskAlphaInvert", luminosity: "maskLuminosity", luminosityInvert: "maskLuminosityInvert" } as const)[clip.mask];
+      block.title = (media?.name || t("missing")) + " · " + timecode(clip.length)
+        + (maskModeKey ? " · " + t("layerMask") + " (" + t(maskModeKey) + ")" : "")
+        + (media?.missing ? "\n" + t("missing") : "");
+      if (maskModeKey) {
+        const badge = element("span", "clip-mask-badge");
+        badge.textContent = t(maskModeKey);
+        block.append(badge);
+      }
       block.setAttribute("aria-pressed", String(chosen.has(clip.id)));
       block.toggleAttribute("data-fx", Boolean(clip.audioEffects));
       const appendTransitionBadge = (edge: "in" | "out", transition: Transition, startFrame: number, spanFrames: number) => {
@@ -1957,10 +1979,10 @@ type CanvasItem = { clip: Clip; pose: Pose; crop: Clip["crop"]; frame: number; i
 const canvasItems: (CanvasItem | undefined)[] = [];
 const canvasCorners = { nw: ["left", "top", "right", "bottom"], ne: ["right", "top", "left", "bottom"],
   sw: ["left", "bottom", "right", "top"], se: ["right", "bottom", "left", "top"] } as const;
-type CanvasGrip = keyof typeof canvasCorners | CropSide | "move" | "rotate";
+type CanvasGrip = keyof typeof canvasCorners | CropSide | "move" | "rotate" | "tail";
 let cropMode: string | undefined;
 let canvasDrag: {
-  item: CanvasItem; bounds: Bounds; point: Point; pointer: number; grip: CanvasGrip; change?: Partial<Clip>;
+  item: CanvasItem; bounds: Bounds; point: Point; pointer: number; grip: CanvasGrip; change?: Partial<Clip>; tail?: [number, number];
 } | undefined;
 
 function canvasSize() { return project.canvas ?? outputSizes[project.size]; }
@@ -2047,6 +2069,8 @@ function refreshCanvasSelection() {
   const subframes = el("canvas-subframes");
   const frame = el("canvas-frame");
   const rotate = el("canvas-rotate");
+  const tail = el("canvas-tail");
+  tail.hidden = true;
   const crop = button("canvas-crop");
   crop.hidden = !item;
   crop.disabled = busy;
@@ -2103,6 +2127,13 @@ function refreshCanvasSelection() {
   Object.assign(rotate.style, position({ x: clamp(edge.x + (inside ? dx : -dx), -maxX, maxX),
     y: clamp(edge.y + (inside ? dy : -dy), -maxY, maxY) }));
   rotate.hidden = false;
+  const itemMedia = findMedia(item.clip.mediaId);
+  if (itemMedia?.graphic?.kind === "callout" && !itemMedia.graphic.layout) {
+    const [tx, ty] = canvasDrag?.grip === "tail" && canvasDrag.tail ? canvasDrag.tail : calloutTail(itemMedia.graphic);
+    const tailPoint = canvasPoint(pose, { x: tx / graphicWidth, y: ty / graphicHeight });
+    Object.assign(tail.style, position(tailPoint));
+    tail.hidden = false;
+  }
 }
 
 function canvasTransform(item: CanvasItem, values: Partial<Pick<Pose, "x" | "y" | "sx" | "sy">>) {
@@ -2141,6 +2172,19 @@ function showSnapGuides(x?: number, y?: number) {
 const boxValues = (box: Bounds, axis: "x" | "y") => axis === "x" ?
   [box.left, (box.left + box.right) / 2, box.right] : [box.top, (box.top + box.bottom) / 2, box.bottom];
 
+function canvasSnapTargets(axis: "x" | "y", size: number, excludeClipId: string): number[] {
+  const targets = snapLines(size, snapGrid);
+  for (const other of canvasItems) {
+    if (!other || other.clip.id === excludeClipId) continue;
+    const otherMedia = findMedia(other.clip.mediaId);
+    if (otherMedia?.graphic && isRegionKind(otherMedia.graphic.kind)) continue;
+    const otherBounds = canvasBounds(other);
+    if (otherBounds.right <= otherBounds.left || otherBounds.bottom <= otherBounds.top) continue;
+    targets.push(...boxValues(poseBox(other.pose, otherBounds), axis));
+  }
+  return targets;
+}
+
 function changeCanvas(drag: NonNullable<typeof canvasDrag>, point: Point, snap: boolean, threshold: number): Partial<Clip> | undefined {
   const { item, bounds, grip } = drag;
   const { pose, clip } = item;
@@ -2152,8 +2196,8 @@ function changeCanvas(drag: NonNullable<typeof canvasDrag>, point: Point, snap: 
       const box = poseBox({ ...pose, x: pose.x + delta.x, y: pose.y + delta.y }, bounds);
       const tx = Math.min(threshold, width / (snapGrid * 2) * .45);
       const ty = Math.min(threshold, height / (snapGrid * 2) * .45);
-      const sx = snapOffset(boxValues(box, "x"), snapLines(width, snapGrid), tx);
-      const sy = snapOffset(boxValues(box, "y"), snapLines(height, snapGrid), ty);
+      const sx = snapOffset(boxValues(box, "x"), canvasSnapTargets("x", width, clip.id), tx);
+      const sy = snapOffset(boxValues(box, "y"), canvasSnapTargets("y", height, clip.id), ty);
       delta.x += sx?.offset ?? 0;
       delta.y += sy?.offset ?? 0;
       showSnapGuides(sx?.target, sy?.target);
@@ -2178,7 +2222,7 @@ function changeCanvas(drag: NonNullable<typeof canvasDrag>, point: Point, snap: 
       const onCanvas = canvasPoint(pose, axis === "x" ? { x: edge, y: mid } : { x: mid, y: edge });
       const axisSize = axis === "x" ? width : height;
       const axisThreshold = Math.min(threshold, axisSize / (snapGrid * 2) * .45);
-      const hit = snapOffset([onCanvas[axis]], snapLines(axisSize, snapGrid), axisThreshold);
+      const hit = snapOffset([onCanvas[axis]], canvasSnapTargets(axis, axisSize, clip.id), axisThreshold);
       if (hit) {
         const snappedPoint = axis === "x" ? { x: hit.target, y: onCanvas.y } : { x: onCanvas.x, y: hit.target };
         const snappedEdge = sourcePoint(pose, snappedPoint)[axis];
@@ -2195,6 +2239,7 @@ function changeCanvas(drag: NonNullable<typeof canvasDrag>, point: Point, snap: 
     return offset === undefined ? { crop: setClipCrop(crop) } :
       morphChange(clip, offset, { ...pose, crop: item.crop ?? emptyCrop }, { crop });
   }
+  if (grip === "tail") return;
   const [x, y, anchorX, anchorY] = canvasCorners[grip];
   const corner = canvasPoint(pose, { x: bounds[x], y: bounds[y] });
   const anchor = canvasPoint(pose, { x: bounds[anchorX], y: bounds[anchorY] });
@@ -2205,11 +2250,12 @@ function changeCanvas(drag: NonNullable<typeof canvasDrag>, point: Point, snap: 
     let best: { distance: number; factor: number } | undefined;
     for (const axis of ["x", "y"] as const) {
       const a = anchor[axis];
+      const axisSize = axis === "x" ? width : height;
+      const axisTargets = canvasSnapTargets(axis, axisSize, clip.id);
+      const axisThreshold = Math.min(threshold, axisSize / (snapGrid * 2) * .45);
       for (const v of boxValues(start, axis)) {
         if (Math.abs(v - a) < 1e-6) continue;
-        const axisSize = axis === "x" ? width : height;
-        const axisThreshold = Math.min(threshold, axisSize / (snapGrid * 2) * .45);
-        const hit = snapOffset([a + (v - a) * factor], snapLines(axisSize, snapGrid), axisThreshold);
+        const hit = snapOffset([a + (v - a) * factor], axisTargets, axisThreshold);
         if (!hit) continue;
         const next = (hit.target - a) / (v - a);
         if (next > 0 && (!best || Math.abs(hit.offset) < best.distance)) best = { distance: Math.abs(hit.offset), factor: next };
@@ -2219,7 +2265,7 @@ function changeCanvas(drag: NonNullable<typeof canvasDrag>, point: Point, snap: 
       factor = best.factor;
       // Show every line the scaled box now touches; one factor can align both axes at once.
       const box = poseBox({ ...pose, ...scalePose(pose, anchor, factor) }, bounds);
-      const on = (axis: "x" | "y", size: number) => snapOffset(boxValues(box, axis), snapLines(size, snapGrid), .5)?.target;
+      const on = (axis: "x" | "y", size: number) => snapOffset(boxValues(box, axis), canvasSnapTargets(axis, size, clip.id), .5)?.target;
       showSnapGuides(on("x", width), on("y", height));
     }
   }
@@ -4042,6 +4088,27 @@ viewer.addEventListener("pointerdown", (event) => {
   viewer.addEventListener("pointerup", end);
   viewer.addEventListener("pointercancel", end);
 });
+function nudgeSelectedCanvasItems(dx: number, dy: number) {
+  if (busy || playing || sourcePreview) return;
+  const items = selectedCanvasItems();
+  if (!items.length) return;
+  const updates: { clip: Clip; next: Clip }[] = [];
+  for (const item of items) {
+    const change = canvasTransform(item, {
+      x: clamp(item.pose.x + dx, -16_384, 16_384),
+      y: clamp(item.pose.y + dy, -16_384, 16_384),
+    });
+    if (!change) continue;
+    const next = { ...item.clip, ...change };
+    if (JSON.stringify(item.clip) !== JSON.stringify(next)) updates.push({ clip: item.clip, next });
+  }
+  if (!updates.length) return;
+  remember();
+  for (const { clip, next } of updates) Object.assign(clip, next);
+  afterEdit();
+  status(t("ready"));
+}
+
 function alignSelectedCanvasItems(action: AlignAction) {
   if (busy || playing || sourcePreview) return;
   const items = selectedCanvasItems();
@@ -4086,6 +4153,7 @@ screen.onpointerdown = (event) => {
     return;
   }
   event.preventDefault();
+  screen.focus({ preventScroll: true });
   stop();
   if (toggle) {
     const ids = selectedIds();
@@ -4114,6 +4182,20 @@ screen.onpointermove = (event) => {
     return;
   }
   if (canvasDrag.pointer !== event.pointerId) return;
+  if (canvasDrag.grip === "tail") {
+    const media = findMedia(canvasDrag.item.clip.mediaId);
+    if (!media?.graphic || media.graphic.kind !== "callout" || media.graphic.layout) return;
+    const local = sourcePoint(canvasDrag.item.pose, point);
+    const nextTail: [number, number] = [
+      clamp(Math.round(local.x * graphicWidth), 16, graphicWidth - 16),
+      clamp(Math.round(local.y * graphicHeight), 16, graphicHeight - 16),
+    ];
+    canvasDrag.tail = nextTail;
+    const previewPng = graphicPng({ ...media.graphic, tailX: nextTail[0], tailY: nextTail[1] }, media);
+    if (previewPng) layers[canvasDrag.item.clip.track].image.src = "data:image/png;base64," + previewPng;
+    refreshCanvasSelection();
+    return;
+  }
   const units = canvasSize()[0] / screen.getBoundingClientRect().width;
   if (!canvasDrag.change && Math.hypot(point.x - canvasDrag.point.x, point.y - canvasDrag.point.y) < 3 * units) return;
   // Holding Alt (Option) turns snapping off for fine placement.
@@ -4128,6 +4210,23 @@ function endCanvasDrag(commit: boolean) {
   showSnapGuides();
   screen.removeAttribute("data-dragging");
   if (screen.hasPointerCapture(drag.pointer)) screen.releasePointerCapture(drag.pointer);
+  if (drag.grip === "tail") {
+    const media = findMedia(drag.item.clip.mediaId);
+    if (commit && drag.tail && media?.graphic?.kind === "callout" && !media.graphic.layout) {
+      const nextGraphic: Graphic = { ...media.graphic, tailX: drag.tail[0], tailY: drag.tail[1] };
+      if (JSON.stringify(nextGraphic) !== JSON.stringify(media.graphic)) {
+        const objectPng = graphicPng(nextGraphic, media);
+        if (objectPng) {
+          remember();
+          Object.assign(media, { graphic: nextGraphic, objectPng });
+          afterEdit();
+          return;
+        }
+      }
+    }
+    updateViewer(false);
+    return;
+  }
   if (commit && drag.change && selectedClip() === drag.item.clip) editClip(drag.change);
   updateViewer(false);
 }
@@ -4266,6 +4365,13 @@ document.addEventListener("keydown", (event) => {
   } else if (event.key === " ") {
     event.preventDefault();
     play();
+  } else if (document.activeElement === el("screen") && !playing && !sourcePreview && !busy &&
+      ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key) && selectedCanvasItems().length) {
+    event.preventDefault();
+    const step = event.shiftKey ? 10 : 1;
+    const dx = event.key === "ArrowLeft" ? -step : event.key === "ArrowRight" ? step : 0;
+    const dy = event.key === "ArrowUp" ? -step : event.key === "ArrowDown" ? step : 0;
+    nudgeSelectedCanvasItems(dx, dy);
   } else if (["ArrowLeft", "ArrowRight"].includes(event.key)) {
     event.preventDefault();
     seek(currentHead() + (event.key === "ArrowLeft" ? -1 : 1));

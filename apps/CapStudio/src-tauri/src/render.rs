@@ -110,6 +110,10 @@ enum GraphicContent {
         font_size: u16,
         #[serde(rename = "align")]
         alignment: TextAlignment,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        tail_x: Option<f64>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        tail_y: Option<f64>,
     },
 }
 
@@ -135,7 +139,7 @@ impl Graphic {
             "right" => TextAlignment::Right,
             _ => TextAlignment::Center,
         };
-        let content = if bubble { GraphicContent::Callout { text, font_size, alignment } }
+        let content = if bubble { GraphicContent::Callout { text, font_size, alignment, tail_x: None, tail_y: None } }
             else { GraphicContent::Text { text, font_size, alignment } };
         Self { color, layout: Some(TextLayout { size, background }), content }
     }

@@ -4,6 +4,13 @@
 
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [0.16.2] - 2026-11-29
+
+- Nudge selected canvas objects with arrow keys by `1 px` (`10 px` with `Shift`, supporting multi-selection, keyframes, Morph, and undo). When focus is outside the canvas, left and right arrows keep stepping one frame.
+- Snap canvas move, resize, and crop drags to the edges and centers of other visible objects on the current frame in addition to the snap grid (hold `Alt` to temporarily disable).
+- Visually highlight tracks and clips with an active Layer Mask (track header accent and mask icon badge, track row tint, and clip mode badge).
+- Fix the seam between a callout's body and tail, and add a draggable tail tip handle to point the callout tail in any direction.
+
 ## [0.16.1] - 2026-11-29
 
 - Snap crop handles (left, right, top, and bottom) in the program monitor to the active canvas snap grid (`2×2` to `5×5`, including the center line) and show snap guides (hold `Alt` to temporarily disable).

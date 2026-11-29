@@ -8,12 +8,23 @@ export const textAlignments = ["left", "center", "right"] as const;
 export type GraphicKind = typeof graphicKinds[number];
 export type TextAlignment = typeof textAlignments[number];
 export type Graphic = { color: string; layout?: { size: [number, number]; background?: string } } & (
-  { kind: typeof textKinds[number]; text: string; fontSize: number; align: TextAlignment } |
+  { kind: "text"; text: string; fontSize: number; align: TextAlignment } |
+  { kind: "callout"; text: string; fontSize: number; align: TextAlignment; tailX?: number; tailY?: number } |
   { kind: Exclude<GraphicKind, typeof textKinds[number]> }
 );
 
 export const graphicWidth = 1280;
 export const graphicHeight = 720;
+export const DEFAULT_CALLOUT_TAIL: readonly [number, number] = [300, 680];
+
+export function calloutTail(graphic: Extract<Graphic, { kind: "callout" }>): [number, number] {
+  const x = graphic.tailX ?? DEFAULT_CALLOUT_TAIL[0];
+  const y = graphic.tailY ?? DEFAULT_CALLOUT_TAIL[1];
+  return [
+    Math.min(graphicWidth - 16, Math.max(16, Math.round(x))),
+    Math.min(graphicHeight - 16, Math.max(16, Math.round(y))),
+  ];
+}
 
 function textLines(context: CanvasRenderingContext2D, text: string, maxWidth: number) {
   return text.split("\n").flatMap((paragraph) => {
@@ -81,11 +92,25 @@ export function drawGraphic(graphic: Graphic, canvas: HTMLCanvasElement) {
     return;
   }
   if (graphic.kind === "callout") {
+    const [tx, ty] = calloutTail(graphic);
+    const cx = 640;
+    const cy = 312;
+    const vx = tx - cx;
+    const vy = ty - cy;
+    const len = Math.hypot(vx, vy);
+    if (len > 1) {
+      const nx = -vy / len;
+      const ny = vx / len;
+      const halfBase = 84;
+      context.beginPath();
+      context.moveTo(cx + nx * halfBase, cy + ny * halfBase);
+      context.lineTo(tx, ty);
+      context.lineTo(cx - nx * halfBase, cy - ny * halfBase);
+      context.closePath();
+      context.fill();
+    }
     context.beginPath();
     context.roundRect(96, 96, 1088, 432, 64);
-    context.moveTo(360, 520);
-    context.lineTo(300, 680);
-    context.lineTo(520, 520);
     context.fill();
     context.fillStyle = luminance(graphic.color) > 0.55 ? "#161620" : "#ffffff";
   }

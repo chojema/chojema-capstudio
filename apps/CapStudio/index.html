@@ -154,7 +154,7 @@
               <button type="button" class="icon" data-align="distribute-h"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16M20 4v16"/><rect x="9.5" y="7" width="5" height="10" rx="1"/></svg></button>
               <button type="button" class="icon" data-align="distribute-v"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16M4 20h16"/><rect x="7" y="9.5" width="10" height="5" rx="1"/></svg></button>
             </div>
-            <div id="screen" class="screen">
+            <div id="screen" class="screen" tabindex="-1">
               <div id="stage" class="stage"></div>
               <canvas id="mask-stage" class="mask-stage" aria-hidden="true" hidden></canvas>
               <div id="canvas-grid" class="canvas-grid" aria-hidden="true"></div>
@@ -167,6 +167,7 @@
                 <span class="canvas-handle" data-canvas-handle="top"></span><span class="canvas-handle" data-canvas-handle="bottom"></span>
               </div>
               <span id="canvas-rotate" class="canvas-rotate" data-canvas-handle="rotate" aria-hidden="true" hidden>↻</span>
+              <span id="canvas-tail" class="canvas-tail" data-canvas-handle="tail" aria-hidden="true" hidden></span>
               <span id="snap-x" class="snap-guide" aria-hidden="true" hidden></span><span id="snap-y" class="snap-guide" aria-hidden="true" hidden></span>
             </div>
           </div>
