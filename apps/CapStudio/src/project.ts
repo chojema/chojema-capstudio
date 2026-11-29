@@ -274,6 +274,37 @@ export function splitClip(clip: Clip, media: Media, frame: number, id: string): 
   ];
 }
 
+/**
+ * Moves one edge of a clip toward `frame` with the other edge fixed. The edge stops at the source media bounds,
+ * the neighbouring clips on its track and the timeline limits, so a clip with nothing left to reveal only shrinks.
+ */
+export function trimClip(clip: Clip, media: Media, side: "start" | "end", frame: number, clips: Clip[]): Clip {
+  const end = clip.start + clip.length;
+  const still = isStill(media.kind);
+  const speed = clipSpeed(clip);
+  const others = clips.filter((other) => other.id !== clip.id && other.track === clip.track);
+  const fit = (next: Clip): Clip => ({ ...next,
+    transition: next.transition && { ...next.transition, frames: Math.min(next.transition.frames, next.length) },
+    transitionOut: next.transitionOut && { ...next.transitionOut, frames: Math.min(next.transitionOut.frames, next.length) },
+    audioEffects: cleanAudioEffects(next.audioEffects, next.length) });
+  if (side === "end") {
+    const max = Math.min(LIMIT, still ? LIMIT : clip.start + Math.floor((media.frames - clip.sourceIn) / speed),
+      ...others.filter((other) => other.start >= end).map((other) => other.start));
+    return fit({ ...clip, length: Math.max(clip.start + 1, Math.min(max, Math.round(frame))) - clip.start });
+  }
+  const min = Math.max(0, still ? 0 : clip.start - Math.floor(clip.sourceIn / speed),
+    ...others.filter((other) => other.start + other.length <= clip.start).map((other) => other.start + other.length));
+  // Rounding the source span of a sped-up clip can overrun the media by a frame; give that frame back.
+  for (let start = Math.min(end - 1, Math.max(min, Math.round(frame))); ; start++) {
+    const offset = start - clip.start;
+    const next: Clip = { ...clip, start, length: end - start,
+      sourceIn: still ? 0 : clip.sourceIn + sourceSpan(clip, offset),
+      ...(clip.transform ? { transformOffset: (clip.transformOffset ?? 0) + offset / FPS } : {}),
+      ...(clip.morph ? { morph: { ...clip.morph, start: clip.morph.start - offset } } : {}) };
+    if (still || start >= end - 1 || next.sourceIn + sourceSpan(next) <= media.frames) return fit(next);
+  }
+}
+
 /** Canvas rectangle a region object covers: its whole 1280×720 graphic frame at the clip's first frame. */
 export function regionRect(clip: Clip, canvas: [number, number]) {
   const fit = Math.min(canvas[0] / 1280, canvas[1] / 720);

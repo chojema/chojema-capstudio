@@ -4,6 +4,10 @@
 
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [0.12.0] - 2026-11-29
+
+- Drag the left or right edge of a timeline clip to change its length. The edge stops at the start and end of the source video or audio and at neighboring clips on the same track, so a clip with nothing left to reveal can only be shortened. Edges snap to the playhead and to clip edges on other tracks; hold `Alt` to turn snapping off.
+
 ## [0.11.0] - 2026-11-29
 
 - Add global shortcuts to pause, resume, and stop recording while another app has focus (Windows `F9` and `F10`, macOS `Cmd+Shift+2` and `Cmd+Option+2`). Paused time is excluded from the recording bundle.

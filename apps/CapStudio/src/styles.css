@@ -207,6 +207,11 @@ h3 { font-size: 12px; font-weight: 700; }
 .track[data-muted] .clip { opacity: .42; }
 .clip { position: absolute; inset-block: 4px; min-width: 2px; min-height: unset; overflow: hidden; display: flex; flex-direction: column; padding: 0; border: 1px solid #8177b7; border-radius: 4px; color: #f3efff; background: #514771; cursor: grab; text-align: left; }
 .clip:active { cursor: grabbing; }
+.clip:has(.clip-trim:active) { cursor: ew-resize; }
+.clip-trim { position: absolute; top: 0; bottom: 0; z-index: 3; width: min(7px, 30%); cursor: ew-resize; touch-action: none; }
+.clip-trim[data-trim="start"] { left: 0; }
+.clip-trim[data-trim="end"] { right: 0; }
+.clip-trim:hover, .clip[aria-pressed="true"] .clip-trim:hover { background: #ffffff59; }
 .clip[data-kind="video"] { background: #384d6d; border-color: #7899c5; }
 .clip[data-kind="audio"] { background: #31524d; border-color: #6f9b8d; }
 .clip[data-missing] { border-style: dashed; border-color: #ffb66b; }

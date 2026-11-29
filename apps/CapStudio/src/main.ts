@@ -4,7 +4,7 @@ import { listen } from "@tauri-apps/api/event";
 import { currentLang, defineMessages, setupLanguage } from "../../../shared/i18n/i18n";
 import { FPS, LIMIT, MAX_KEYFRAMES, MAX_SCALE, MAX_TRANSITION, DEFAULT_MORPH, audioFade, cleanAudioEffects, clipAudio, clipKind, clipOpacity, curveValue, cropSides, cutTransitionSplit, defaultClipVolume, duration, emptyCrop, getTrackMode, morphOffset, morphPose, morphSpan, motionAxes, motionTime, fadeFrames, fadeKeys, isStill, newProject, outputSizes, placement, splitClip, timecode, trackModes, validClip, withKeyframe, withMorphKey, transitionKinds } from "./project";
 import type { AudioEffectKind, Transition, TransitionKind, Clip, CropSide, CursorFx, Kind, Media, MorphPose, Project, TrackMode, Transform } from "./project";
-import { MAX_SPEED, MIN_SPEED, clipSpeed, cursorSample, regionRect, sourceSpan, speedable, zoomKeys, zoomView } from "./project";
+import { MAX_SPEED, MIN_SPEED, clipSpeed, cursorSample, regionRect, sourceSpan, speedable, trimClip, zoomKeys, zoomView } from "./project";
 import { drawGraphic, graphicWidth, graphicHeight } from "./graphics";
 import type { Graphic, GraphicKind, TextAlignment } from "./graphics";
 import { isRegionKind, isTextKind } from "./graphics";
@@ -216,8 +216,9 @@ let clipClipboard: { clip: Clip; media?: Media } | undefined;
 const past: Project[] = [];
 const future: Project[] = [];
 type ClipDrag = { type: "clip"; clip: Clip; offset: number; preview?: HTMLElement };
+type TrimDrag = { type: "trim"; clip: Clip; side: "start" | "end" };
 type EffectKind = AudioEffectKind | "cursorHighlight" | "cursorClick";
-type Drag = { type: "media"; media: Media } | { type: "group"; id: string } | { type: "effect"; effect: EffectKind } | { type: "morph" } | { type: "transition"; kind: TransitionKind } | { type: "shape"; kind: GraphicKind } | ClipDrag;
+type Drag = { type: "media"; media: Media } | { type: "group"; id: string } | { type: "effect"; effect: EffectKind } | { type: "morph" } | { type: "transition"; kind: TransitionKind } | { type: "shape"; kind: GraphicKind } | ClipDrag | TrimDrag;
 let drag: (Drag & { source: HTMLElement; pointer: number; x: number; y: number; active: boolean }) | undefined;
 let suppressDragClick = false;
 let rows: HTMLElement[] = [];
@@ -1018,9 +1019,16 @@ function renderTimeline() {
       block.addEventListener("pointerdown", (event) => {
         const hit = event.target as HTMLElement;
         if (hit.closest(".clip-morph")) return;
+        const side = hit.dataset.trim as TrimDrag["side"] | undefined;
+        if (side) { startDrag(event, { type: "trim", clip, side }); return; }
         const offset = event.clientX - block.getBoundingClientRect().left;
         startDrag(event, { type: "clip", clip, offset });
       });
+      for (const side of ["start", "end"] as const) {
+        const grip = element("span", "clip-trim");
+        grip.dataset.trim = side;
+        block.append(grip);
+      }
       children.push(block);
     }
     row.replaceChildren(...children);
@@ -1337,6 +1345,16 @@ function snapClipStart(rawStart: number, length: number, fine: boolean, excludeC
   return best ? { start: best.start, snap: best.snap } : { start: clamped, snap: undefined };
 }
 
+/** Trimmed clip for an edge drag; the edge snaps to the playhead and other clip edges unless `fine`. */
+function trimDrop(item: TrimDrag, media: Media, x: number, fine: boolean) {
+  const raw = (x - el("time-grid").getBoundingClientRect().left) * FPS / scale;
+  const edge = (clip: Clip) => item.side === "start" ? clip.start : clip.start + clip.length;
+  const hit = fine ? undefined : snapOffset([raw], timelineSnapTargets(item.clip.id), 8 * FPS / scale);
+  const snapped = hit && trimClip(item.clip, media, item.side, hit.target, project.clips);
+  if (snapped && edge(snapped) === hit!.target) return { clip: snapped, snap: hit!.target };
+  return { clip: trimClip(item.clip, media, item.side, raw, project.clips), snap: undefined };
+}
+
 function playheadFrame(x: number, fine: boolean) {
   const frame = timelineFrame(x);
   if (fine) return frame;
@@ -1390,6 +1408,16 @@ document.addEventListener("pointermove", (event) => {
     showTimelineSnap(row ? snapClipStart(timelineFrame(event.clientX), FPS * 5, event.altKey).snap : undefined);
     return;
   }
+  if (drag.type === "trim") {
+    const media = findMedia(drag.clip.mediaId);
+    if (!media || (!drag.active && Math.abs(event.clientX - drag.x) < 3)) return;
+    drag.active = true;
+    const { clip, snap } = trimDrop(drag, media, event.clientX, event.altKey);
+    drag.source.style.left = clip.start * scale / FPS + "px";
+    drag.source.style.width = Math.max(2, clip.length * scale / FPS - 1) + "px";
+    showTimelineSnap(snap);
+    return;
+  }
   if (drag.type === "transition") {
     if (!drag.active && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 5) return;
     drag.active = true;
@@ -1437,6 +1465,15 @@ document.addEventListener("pointerup", (event) => {
     const row = over?.closest<HTMLElement>(".track[data-track]");
     if (over?.closest("#screen")) insertShape(item.kind, playhead, 0, monitorPoint(event));
     else if (row) insertShape(item.kind, snapClipStart(timelineFrame(event.clientX), FPS * 5, event.altKey).start, rowTrack(row));
+    return;
+  }
+  if (item.type === "trim") {
+    const media = findMedia(item.clip.mediaId);
+    if (!media) return;
+    const { start, length, sourceIn, transformOffset, morph, transition, transitionOut, audioEffects } = trimDrop(item, media, event.clientX, event.altKey).clip;
+    selection = item.clip.id;
+    editClip({ start, length, sourceIn, transformOffset, morph, transition, transitionOut, audioEffects });
+    if (selectedClip()) showProgram();
     return;
   }
   if (item.type === "transition") {
@@ -1590,6 +1627,10 @@ function setTransition(clip: Clip, kind: TransitionKind, edge: TransitionEdge) {
 }
 
 function cancelDrag() {
+  if (drag?.type === "trim") {
+    drag.source.style.left = drag.clip.start * scale / FPS + "px";
+    drag.source.style.width = Math.max(2, drag.clip.length * scale / FPS - 1) + "px";
+  }
   if (drag?.type === "clip") {
     drag.preview?.remove();
     drag.source.classList.remove("drag-source");
