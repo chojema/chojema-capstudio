@@ -3,16 +3,390 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="stylesheet" href="/src/styles.css" />
+    <meta name="color-scheme" content="dark" />
     <title>CapStudio</title>
-    <script type="module" src="/src/main.ts" defer></script>
+    <link rel="stylesheet" href="/src/styles.css" />
+    <script type="module" src="/src/main.ts"></script>
   </head>
   <body>
-    <label class="lang"><span data-i18n="language"></span> <select id="lang"></select></label>
-    <main class="container">
-      <h1>CapStudio</h1>
-      <p data-i18n="tagline"></p>
-      <p id="version"></p>
+    <header class="topbar">
+      <div class="identity"><span class="mark" aria-hidden="true">C</span><strong>CapStudio</strong></div>
+      <button id="record" class="record" type="button" aria-haspopup="dialog"><span class="record-dot" aria-hidden="true"></span><span id="record-label" data-i18n="record"></span><time id="record-clock" class="record-clock" aria-hidden="true" hidden>00:00:00:00</time></button>
+      <button id="record-pause" type="button" class="quiet" hidden></button>
+      <div class="project-name"><input id="title" type="text" maxlength="120" /><span id="dirty" hidden aria-hidden="true"></span></div>
+      <nav class="project-actions" aria-label="Project">
+        <button id="new" class="quiet" data-i18n="newProject"></button>
+        <button id="open" class="quiet" data-i18n="openProject"></button>
+        <button id="project-options" class="quiet" aria-haspopup="dialog" data-i18n="projectOptions"></button>
+        <button id="save" data-i18n="saveProject"></button>
+        <button id="export" class="primary" data-i18n="export"></button>
+        <select id="lang" aria-label="Language"></select>
+      </nav>
+    </header>
+    <main class="editor">
+      <div class="workspace">
+        <section class="panel library sidebar" aria-label="Library">
+          <div class="side-tabs" role="tablist" aria-orientation="vertical">
+            <button id="tab-media" type="button" role="tab" aria-controls="pane-media" aria-selected="true" tabindex="0"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9.5v5l4.5-2.5z"/></svg><span data-i18n="tabMedia"></span></button>
+            <button id="tab-personal" type="button" role="tab" aria-controls="pane-personal" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5h7l2 2h9v13H3z"/><path d="m12 10 1.3 2.7 3 .4-2.1 2.1.5 3-2.7-1.4-2.7 1.4.5-3-2.1-2.1 3-.4z"/></svg><span data-i18n="personalLibrary"></span></button>
+            <button id="tab-shapes" type="button" role="tab" aria-controls="pane-shapes" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="12" width="9" height="9" rx="1"/><circle cx="16.5" cy="7.5" r="4.5"/></svg><span data-i18n="tabShapes"></span></button>
+            <button id="tab-transitions" type="button" role="tab" aria-controls="pane-transitions" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="9" height="12" rx="1"/><rect x="13" y="6" width="9" height="12" rx="1" stroke-dasharray="2 2"/><path d="M9 12h6m-2-2 2 2-2 2"/></svg><span data-i18n="tabTransitions"></span></button>
+            <button id="tab-effects" type="button" role="tab" aria-controls="pane-effects" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18h3l3-12 3 12h3"/><path d="M18 5v3m-1.5-1.5h3M20 11v2m-1-1h2"/></svg><span data-i18n="tabEffects"></span></button>
+            <button id="tab-animation" type="button" role="tab" aria-controls="pane-animation" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18c4 0 5-12 9-12s5 12 9 12"/><circle cx="12" cy="6" r="2"/><circle cx="3" cy="18" r="1.5"/><circle cx="21" cy="18" r="1.5"/></svg><span data-i18n="tabAnimation"></span></button>
+          </div>
+          <div id="pane-media" class="side-pane" role="tabpanel" aria-labelledby="tab-media">
+            <header class="panel-head"><h1 id="media-heading" data-i18n="media"></h1><div class="library-actions"><button id="import" class="accent" type="button"><span aria-hidden="true">+</span> <span data-i18n="import"></span></button></div></header>
+            <div id="filters" class="filters" role="group" aria-label="Media filter">
+              <button data-type="all" data-i18n="all" aria-pressed="true"></button>
+              <button data-type="video" data-i18n="video" aria-pressed="false"></button>
+              <button data-type="image" data-i18n="image" aria-pressed="false"></button>
+              <button data-type="audio" data-i18n="audio" aria-pressed="false"></button>
+              <button data-type="object" data-i18n="object" aria-pressed="false"></button>
+            </div>
+            <div id="media-grid" class="media-grid"></div>
+            <div id="library-empty" class="panel-empty">
+              <span class="media-glyph" aria-hidden="true"></span>
+              <strong data-i18n="mediaEmpty"></strong>
+              <p data-i18n="mediaHelp"></p>
+              <button id="import-empty" data-i18n="import"></button>
+            </div>
+          </div>
+          <div id="pane-personal" class="side-pane" role="tabpanel" aria-labelledby="tab-personal" hidden>
+            <header class="panel-head"><h2 data-i18n="personalLibrary"></h2><button id="personal-import" class="accent" type="button" data-i18n="addPersonal"></button></header>
+            <div id="personal-grid" class="media-grid"></div>
+            <div id="personal-empty" class="panel-empty"><p data-i18n="personalHelp"></p></div>
+          </div>
+          <div id="pane-shapes" class="side-pane" role="tabpanel" aria-labelledby="tab-shapes" hidden>
+            <header class="panel-head"><h2 data-i18n="tabShapes"></h2></header>
+            <p class="pane-help" data-i18n="shapesHelp"></p>
+            <div class="shape-grid">
+              <button type="button" data-shape="text" data-i18n="textObject"></button>
+              <button type="button" data-shape="rectangle" data-i18n="rectangleObject"></button>
+              <button type="button" data-shape="ellipse" data-i18n="ellipseObject"></button>
+              <button type="button" data-shape="triangle" data-i18n="triangleObject"></button>
+              <button type="button" data-shape="arrow" data-i18n="arrowObject"></button>
+              <button type="button" data-shape="callout" data-i18n="calloutObject"></button>
+              <button type="button" data-shape="zoom" data-i18n="zoomObject"></button>
+              <button type="button" data-shape="blur" data-i18n="blurObject"></button>
+            </div>
+            <p class="pane-help" data-i18n="regionHelp"></p>
+          </div>
+          <div id="pane-transitions" class="side-pane" role="tabpanel" aria-labelledby="tab-transitions" hidden>
+            <header class="panel-head"><h2 data-i18n="transitions"></h2></header>
+            <p class="pane-help" data-i18n="transitionsHelp"></p>
+            <div class="effect-grid">
+              <button type="button" class="effect-tile" data-transition="fade"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="12" height="10" rx="1"/><rect x="9" y="9" width="12" height="10" rx="1" opacity=".55"/></svg><span data-i18n="transition_fade"></span></button>
+              <button type="button" class="effect-tile" data-transition="fadeblack"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="7" height="10" rx="1"/><rect x="9" y="7" width="6" height="10" fill="currentColor"/><rect x="15" y="7" width="7" height="10" rx="1"/></svg><span data-i18n="transition_fadeblack"></span></button>
+              <button type="button" class="effect-tile" data-transition="wipeleft"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="1"/><path d="M12 6v12M16 12h-6m2-2-2 2 2 2"/></svg><span data-i18n="transition_wipeleft"></span></button>
+              <button type="button" class="effect-tile" data-transition="slideleft"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="6" width="10" height="12" rx="1"/><rect x="13" y="6" width="10" height="12" rx="1"/><path d="M16 12h-5m2-2-2 2 2 2"/></svg><span data-i18n="transition_slideleft"></span></button>
+              <button type="button" class="effect-tile" data-transition="circleopen"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1"/><circle cx="12" cy="12" r="4"/></svg><span data-i18n="transition_circleopen"></span></button>
+              <button type="button" class="effect-tile" data-transition="dissolve"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="1"/><path d="M7 9h1m3 0h1m3 0h1M9 12h1m3 0h1m3 0h1M7 15h1m3 0h1m3 0h1"/></svg><span data-i18n="transition_dissolve"></span></button>
+              <button type="button" class="effect-tile" data-transition="zoomin"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1"/><rect x="8" y="9" width="8" height="6" rx="1"/><path d="M5 7l3 2m11-2-3 2M5 17l3-2m11 2-3-2"/></svg><span data-i18n="transition_zoomin"></span></button>
+            </div>
+            <section class="property-group" id="clip-transition" hidden>
+              <label><span data-i18n="fadeIn"></span><input id="clip-fadeIn" type="number" min="0" step="any" /></label>
+              <label><span data-i18n="fadeOut"></span><input id="clip-fadeOut" type="number" min="0" step="any" /></label>
+            </section>
+            <div class="panel-empty"><strong data-i18n="noSelection"></strong><p data-i18n="selectVisualClip"></p></div>
+          </div>
+          <div id="pane-effects" class="side-pane" role="tabpanel" aria-labelledby="tab-effects" hidden>
+            <header class="panel-head"><h2 data-i18n="tabEffects"></h2></header>
+            <p class="pane-help" data-i18n="effectsHelp"></p>
+            <div class="effect-grid">
+              <button type="button" class="effect-tile" data-effect="fadeIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19 21 5v14z"/><path d="M7 15v1m3-3.5v4m3-6v6m3-8.5v8.5"/></svg><span data-i18n="audioFadeIn"></span></button>
+              <button type="button" class="effect-tile" data-effect="fadeOut"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5l18 14H3z"/><path d="M17 15v1m-3-3.5v4m-3-6v6m-3-8.5v8.5"/></svg><span data-i18n="audioFadeOut"></span></button>
+              <button type="button" class="effect-tile" data-effect="denoise"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h2l2-5 3 10 3-8 2 6 2-3h4"/><path d="M4 4l16 16"/></svg><span data-i18n="denoise"></span></button>
+              <button type="button" class="effect-tile" data-effect="cursorHighlight"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8" opacity=".45"/><path d="M9 7v10l3-3 2 4 2-1-2-4h4z"/></svg><span data-i18n="cursorHighlight"></span></button>
+              <button type="button" class="effect-tile" data-effect="cursorClick"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3"/></svg><span data-i18n="cursorClick"></span></button>
+            </div>
+          </div>
+          <div id="pane-animation" class="side-pane" role="tabpanel" aria-labelledby="tab-animation" hidden>
+            <header class="panel-head"><h2 data-i18n="motion"></h2></header>
+            <div class="effect-grid">
+              <button id="morph-tool" type="button" class="effect-tile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2.5"/><path d="M7.5 12H22m-5-4 5 4-5 4m-5-7 3 3-3 3-3-3z"/></svg><span data-i18n="morph"></span></button>
+            </div>
+            <section class="property-group" id="clip-motion" hidden>
+              <form id="motion-form">
+                <output class="motion-frame" id="motion-frame"></output>
+                <select id="motion-keyframes"></select>
+                <label><span data-i18n="motionX"></span><input id="motion-x" type="number" min="-16384" max="16384" step="any" required /></label>
+                <label><span data-i18n="motionY"></span><input id="motion-y" type="number" min="-16384" max="16384" step="any" required /></label>
+                <label><span data-i18n="motionWidth"></span><input id="motion-sx" type="number" min="0.1" max="768000" step="any" required /></label>
+                <label><span data-i18n="motionHeight"></span><input id="motion-sy" type="number" min="0.1" max="768000" step="any" required /></label>
+                <div class="clip-motion-actions"><button id="save-keyframe" class="accent" type="submit" data-i18n="setKeyframe"></button><button id="reset-motion" class="quiet" type="button" data-i18n="resetMotion"></button></div>
+              </form>
+            </section>
+            <div class="panel-empty"><strong data-i18n="noSelection"></strong><p data-i18n="selectVisualClip"></p></div>
+          </div>
+        </section>
+        <section class="panel monitor" aria-labelledby="monitor-heading">
+          <header class="panel-head">
+            <h2 id="monitor-heading" class="sr-only" data-i18n="program"></h2>
+            <button id="save-frame" class="icon" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6l2-2h4l2 2h4v13H4V6z"/><circle cx="12" cy="12.5" r="3.5"/></svg><span class="sr-only" data-i18n="saveFrame"></span></button>
+            <button id="canvas-crop" class="canvas-tool" type="button" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2v15a2 2 0 0 0 2 2h15M2 5h15a2 2 0 0 1 2 2v15"/></svg><span data-i18n="cropMode"></span></button>
+            <button id="canvas-reset" class="canvas-tool" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a8 8 0 1 1 2 7m-2-13v6h6"/></svg><span class="sr-only" data-i18n="resetTransform"></span></button>
+            <button id="return-program" class="quiet" data-i18n="backTimeline" hidden></button>
+            <label class="monitor-format"><span class="sr-only" data-i18n="format"></span>
+              <select id="format"><option value="1080">1920 × 1080 · 16:9</option><option value="720">1280 × 720 · 16:9</option><option value="2160">3840 × 2160 · 16:9</option><option value="vertical">1080 × 1920 · 9:16</option><option value="square">1080 × 1080 · 1:1</option></select>
+            </label>
+            <div class="canvas-zoom">
+              <button id="canvas-zoom-out" class="icon zoom-step" type="button">−</button>
+              <button id="canvas-zoom-fit" class="canvas-zoom-value" type="button">100%</button>
+              <button id="canvas-zoom-in" class="icon zoom-step" type="button">+</button>
+            </div>
+          </header>
+          <div class="viewer">
+            <div id="screen" class="screen">
+              <div id="stage" class="stage"></div>
+              <span id="viewer-empty" data-i18n="viewerEmpty"></span>
+              <div id="canvas-frame" class="canvas-frame" aria-hidden="true" hidden>
+                <span class="canvas-handle" data-canvas-handle="nw"></span><span class="canvas-handle" data-canvas-handle="ne"></span>
+                <span class="canvas-handle" data-canvas-handle="sw"></span><span class="canvas-handle" data-canvas-handle="se"></span>
+                <span class="canvas-handle" data-canvas-handle="left"></span><span class="canvas-handle" data-canvas-handle="right"></span>
+                <span class="canvas-handle" data-canvas-handle="top"></span><span class="canvas-handle" data-canvas-handle="bottom"></span>
+              </div>
+              <span id="canvas-rotate" class="canvas-rotate" data-canvas-handle="rotate" aria-hidden="true" hidden>↻</span>
+              <span id="snap-x" class="snap-guide" aria-hidden="true" hidden></span><span id="snap-y" class="snap-guide" aria-hidden="true" hidden></span>
+            </div>
+          </div>
+          <div class="transport">
+            <div class="clock"><output id="time">00:00:00:00</output><span aria-hidden="true">/</span><output id="total">00:00:00:00</output></div>
+            <div class="transport-buttons">
+              <button id="first" class="icon" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14"/><path class="solid" d="M18 6.5v11L9.5 12z"/></svg></button>
+              <button id="clip-head" class="icon" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5H5v14h3"/><path class="solid" d="M19 7v10l-7-5z"/></svg></button>
+              <button id="back" class="icon" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5 9 12l5.5 5.5"/></svg></button>
+              <button id="play" class="icon play" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph-play"><path class="solid" d="M9 6.5v11l9-5.5z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph-pause"><path class="solid" d="M8 6h3v12H8zM13 6h3v12h-3z"/></svg></button>
+              <button id="forward" class="icon" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6.5 15 12l-5.5 5.5"/></svg></button>
+              <button id="clip-tail" class="icon" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h3v14h-3"/><path class="solid" d="M5 7v10l7-5z"/></svg></button>
+              <button id="last" class="icon" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14"/><path class="solid" d="M6 6.5v11l8.5-5.5z"/></svg></button>
+            </div>
+            <label class="monitor-volume"><span data-i18n="volume"></span><input id="preview-volume" type="range" min="0" max="100" value="100" /></label>
+          </div>
+        </section>
+        <aside class="panel inspector" aria-labelledby="inspector-heading">
+          <header class="panel-head"><h2 id="inspector-heading" data-i18n="inspector"></h2></header>
+          <div class="inspector-inner">
+            <div id="selection-empty" class="panel-empty"><strong data-i18n="noSelection"></strong><p data-i18n="selectionHelp"></p></div>
+            <section class="property-group" id="transition-props" hidden>
+              <h3 data-i18n="transitionSettings"></h3>
+              <output id="transition-between" class="clip-name"></output>
+              <label><span data-i18n="transitionKind"></span><select id="clip-transition-kind"></select></label>
+              <label><span data-i18n="transitionLength"></span><input id="clip-transition-length" type="number" min="0.033" step="any" /></label>
+              <button id="transition-remove" class="quiet" type="button" data-i18n="removeTransition"></button>
+            </section>
+            <section class="property-group" id="morph-props" hidden>
+              <h3 data-i18n="morph"></h3>
+              <label><span data-i18n="morphLength"></span><input id="morph-length" type="number" step="any" /></label>
+              <label><span data-i18n="morphPoint"></span><select id="morph-points"></select></label>
+              <button id="morph-remove-point" class="quiet" type="button" data-i18n="removeMorphPoint"></button>
+              <button id="morph-remove" class="quiet" type="button" data-i18n="removeMorph"></button>
+            </section>
+            <div id="properties" hidden>
+              <section class="property-group">
+                <h3 data-i18n="source"></h3>
+                <output id="clip-name" class="clip-name"></output>
+                <div class="media-details"><span id="clip-kind"></span><span id="clip-size"></span></div>
+                <button id="save-personal" class="quiet" type="button" data-i18n="savePersonal" hidden></button>
+                <button id="reset-transform" type="button" data-i18n="resetTransform" hidden></button>
+                <button id="detach-audio" class="quiet" type="button" data-i18n="detachAudio" hidden></button>
+                <button id="open-transition" class="quiet" type="button" data-i18n="transitionSettings" hidden></button>
+                <button id="open-transition-out" class="quiet" type="button" data-i18n="transitionOutSettings" hidden></button>
+              </section>
+              <section class="property-group" id="clip-graphic" hidden>
+                <h3 data-i18n="shapeSettings"></h3>
+                <label><span data-i18n="color"></span><input id="graphic-color" type="color" /></label>
+                <div id="graphic-text-fields">
+                  <label class="stacked"><span data-i18n="objectText"></span><textarea id="graphic-text" rows="3" maxlength="500"></textarea></label>
+                  <label><span data-i18n="fontSize"></span><input id="graphic-font" type="number" min="18" max="108" /></label>
+                  <label><span data-i18n="alignment"></span><select id="graphic-align"><option value="left" data-i18n="alignLeft"></option><option value="center" data-i18n="alignCenter"></option><option value="right" data-i18n="alignRight"></option></select></label>
+                </div>
+                <p id="graphic-error" class="record-error" role="alert" hidden></p>
+              </section>
+              <section class="property-group">
+                <h3 data-i18n="trim"></h3>
+                <label><span data-i18n="track"></span><select id="clip-track"></select></label>
+                <label><span data-i18n="start"></span><input id="clip-start" type="number" min="0" step="0.033333" /></label>
+                <label><span data-i18n="sourceIn"></span><input id="clip-in" type="number" min="0" step="0.033333" /></label>
+                <label><span data-i18n="length"></span><input id="clip-length" type="number" min="0.033333" step="0.033333" /></label>
+                <label id="clip-speed-field"><span data-i18n="speed"></span><input id="clip-speed" type="number" min="0.25" max="4" step="0.05" /></label>
+              </section>
+              <section class="property-group" id="clip-cursor-fx" hidden>
+                <h3 data-i18n="cursorEffects"></h3>
+                <label><span data-i18n="cursorSize"></span><input id="cursor-scale" type="number" min="0.25" max="4" step="0.05" /></label>
+                <label><span data-i18n="cursorHide"></span><input id="cursor-hidden" type="checkbox" /></label>
+                <label><span data-i18n="cursorSmooth"></span><input id="cursor-smooth" type="checkbox" /></label>
+                <label><span data-i18n="cursorHighlight"></span><input id="cursor-highlight" type="checkbox" /></label>
+                <label><span data-i18n="cursorClick"></span><input id="cursor-click" type="checkbox" /></label>
+              </section>
+              <details class="property-group" id="clip-framing" hidden>
+                <summary data-i18n="framing"></summary>
+                <label><span data-i18n="rotation"></span><input id="clip-rotation" type="number" min="-180" max="180" step="0.1" /></label>
+                <label><span data-i18n="cropLeft"></span><input id="crop-left" type="number" min="0" max="99" step="0.01" /></label>
+                <label><span data-i18n="cropTop"></span><input id="crop-top" type="number" min="0" max="99" step="0.01" /></label>
+                <label><span data-i18n="cropRight"></span><input id="crop-right" type="number" min="0" max="99" step="0.01" /></label>
+                <label><span data-i18n="cropBottom"></span><input id="crop-bottom" type="number" min="0" max="99" step="0.01" /></label>
+                <button id="reset-framing" class="quiet" type="button" data-i18n="resetMotion"></button>
+              </details>
+              <section class="property-group" id="clip-audio">
+                <h3 data-i18n="audio"></h3>
+                <label><span data-i18n="volume"></span><output id="clip-volume-value"></output></label>
+                <input id="clip-volume" type="range" min="0" max="100" aria-label="Clip volume" />
+                <label><span data-i18n="audioFadeInSeconds"></span><input id="audio-fadeIn" type="number" min="0" step="any" /></label>
+                <label><span data-i18n="audioFadeOutSeconds"></span><input id="audio-fadeOut" type="number" min="0" step="any" /></label>
+                <label><span data-i18n="denoise"></span><input id="audio-denoise" type="checkbox" /></label>
+              </section>
+            </div>
+          </div>
+        </aside>
+      </div>
+      <div id="editor-split" class="editor-split" role="separator" aria-orientation="horizontal" tabindex="0"></div>
+      <section class="panel timeline" aria-labelledby="timeline-heading">
+        <header class="timeline-tools">
+          <h2 id="timeline-heading" data-i18n="timeline"></h2>
+          <div class="edit-actions">
+            <button id="add-track" class="quiet" data-i18n="addTrack"></button>
+            <button id="split" class="quiet" data-i18n="split"></button>
+            <button id="delete" class="quiet" data-i18n="delete"></button>
+            <span class="separator" aria-hidden="true"></span>
+            <button id="undo" class="quiet" data-i18n="undo"></button>
+            <button id="redo" class="quiet" data-i18n="redo"></button>
+          </div>
+          <div class="timeline-zoom">
+            <div class="zoom">
+              <label for="zoom" data-i18n="zoom"></label>
+              <button id="zoom-out" class="icon zoom-step" type="button">−</button>
+              <input id="zoom" type="range" min="12" max="192" step="any" value="48" />
+              <button id="zoom-in" class="icon zoom-step" type="button">+</button>
+            </div>
+            <button id="zoom-fit" class="icon" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H4v16h4m8-16h4v16h-4M7 12h10m-7-3-3 3 3 3m4-6 3 3-3 3"/></svg><span class="sr-only" data-i18n="zoomFit"></span></button>
+          </div>
+        </header>
+        <div class="timeline-scroll" id="timeline-scroll">
+          <div class="timeline-grid" id="timeline-grid">
+            <div class="track-labels">
+              <div class="track-corner">30 fps</div>
+            </div>
+            <div id="time-grid" class="time-grid">
+              <div id="ruler" class="ruler">
+                <div id="ruler-ticks" aria-hidden="true"></div>
+                <button id="range-start" class="range-handle" type="button" role="slider" aria-labelledby="range-start-label">
+                  <span id="range-start-label" class="sr-only" data-i18n="rangeStart"></span><time></time><span class="range-mark" aria-hidden="true">[</span>
+                </button>
+                <button id="range-end" class="range-handle" type="button" role="slider" aria-labelledby="range-end-label">
+                  <span class="range-mark" aria-hidden="true">]</span><span id="range-end-label" class="sr-only" data-i18n="rangeEnd"></span><time></time>
+                </button>
+              </div>
+              <div id="timeline-range" class="timeline-range" aria-hidden="true" hidden></div>
+              <div id="timeline-snap" class="timeline-snap" aria-hidden="true" hidden></div>
+              <div id="playhead" class="playhead">
+                <button id="playhead-handle" type="button" role="slider"></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
+    <footer class="statusbar"><span id="status" role="status" aria-live="polite"></span><div class="status-actions"><span id="summary"></span><button id="record-open-folder" class="quiet" type="button" data-i18n="recordOpenFolder"></button><button id="engine" class="quiet" data-i18n="engine"></button><button id="about" class="quiet" type="button" aria-haspopup="dialog" data-i18n="appAbout"></button></div></footer>
+    <div id="context-menu" role="menu" aria-label="Timeline" hidden>
+      <button id="menu-clip-copy" type="button" role="menuitem"><span data-i18n="copyClip"></span><kbd data-mod-key="C">Ctrl+C</kbd></button>
+      <button id="menu-clip-cut" type="button" role="menuitem"><span data-i18n="cutClip"></span><kbd data-mod-key="X">Ctrl+X</kbd></button>
+      <button id="menu-clip-paste" type="button" role="menuitem"><span data-i18n="pasteClip"></span><kbd data-mod-key="V">Ctrl+V</kbd></button>
+      <button id="menu-detach-audio" type="button" role="menuitem" data-i18n="detachAudio" hidden></button>
+      <button id="menu-cut-gap" type="button" role="menuitem"><span data-i18n="cutRange"></span><kbd>Del</kbd></button>
+      <button id="menu-cut-ripple" type="button" role="menuitem"><span data-i18n="rippleRange"></span><kbd>Alt+X</kbd></button>
+      <button id="menu-track-up" type="button" role="menuitem" data-i18n="trackMoveUp" hidden></button>
+      <button id="menu-track-down" type="button" role="menuitem" data-i18n="trackMoveDown" hidden></button>
+      <button id="menu-track-duplicate" type="button" role="menuitem" data-i18n="trackDuplicate" hidden></button>
+      <button id="menu-track-delete" type="button" role="menuitem" data-i18n="trackDelete" hidden></button>
+    </div>
+    <dialog id="about-dialog" aria-labelledby="about-title">
+      <h2 id="about-title">CapStudio <span id="about-version"></span></h2>
+      <p>Chulwoo Park, 2026</p>
+      <ul class="about-links">
+        <li><a href="https://github.com/chojema/chojema-capstudio" data-about-link="github" data-i18n="githubRepo"></a></li>
+        <li><a href="https://cantips.com/apppark" data-about-link="apppark">Chojema App Park</a></li>
+      </ul>
+      <form method="dialog" class="dialog-actions"><button data-i18n="close" autofocus></button></form>
+    </dialog>
+    <dialog id="export-dialog" aria-labelledby="export-title">
+      <form id="export-form">
+        <h2 id="export-title" data-i18n="exportTitle"></h2>
+        <div class="export-grid">
+          <label class="capture-field"><span data-i18n="exportResolution"></span><select id="export-resolution"></select></label>
+          <label class="capture-field"><span data-i18n="exportFps"></span><select id="export-fps"><option value="30">30 fps</option><option value="25">25 fps</option><option value="24">24 fps</option><option value="15">15 fps</option></select></label>
+          <label class="capture-field"><span data-i18n="exportQuality"></span><select id="export-quality"><option value="high" data-i18n="qualityHigh"></option><option value="medium" data-i18n="qualityMedium"></option><option value="low" data-i18n="qualityLow"></option></select></label>
+          <label class="capture-field"><span data-i18n="exportAudio"></span><select id="export-audio"><option value="320">320 kbps</option><option value="256">256 kbps</option><option value="192">192 kbps</option><option value="128">128 kbps</option><option value="96">96 kbps</option></select></label>
+        </div>
+        <label class="capture-options"><input id="export-limit" type="checkbox" /><span data-i18n="exportLimit"></span></label>
+        <label class="capture-field export-size"><span data-i18n="exportSize"></span><input id="export-size" type="number" min="1" max="100000" step="1" value="100" disabled /></label>
+        <p data-i18n="exportLimitHelp"></p>
+        <label class="capture-options"><input id="export-gpu" type="checkbox" disabled /><span id="export-gpu-label" data-i18n="exportGpu"></span></label>
+        <div class="dialog-actions"><button id="export-cancel" type="button" data-i18n="cancel"></button><button id="export-submit" class="primary" type="submit" data-i18n="export"></button></div>
+      </form>
+    </dialog>
+    <dialog id="export-progress-dialog" aria-labelledby="export-progress-title">
+      <h2 id="export-progress-title" data-i18n="exportTitle"></h2>
+      <p id="export-progress-status" role="status"></p>
+      <div class="export-progress-line">
+        <progress id="export-progress-bar" max="100" aria-labelledby="export-progress-status"></progress>
+        <span id="export-progress-percent" aria-hidden="true"></span>
+      </div>
+      <div class="dialog-actions"><button id="export-stop" type="button" data-i18n="stop"></button></div>
+    </dialog>
+    <dialog id="engine-dialog" aria-labelledby="engine-title">
+      <h2 id="engine-title" data-i18n="engine"></h2>
+      <p id="engine-text" role="status"></p>
+      <div id="engine-progress" class="export-progress-line" hidden>
+        <progress id="engine-bar" max="100" aria-labelledby="engine-text"></progress>
+        <span id="engine-percent" aria-hidden="true"></span>
+      </div>
+      <div class="dialog-actions"><button id="engine-later" type="button" data-i18n="later"></button><button id="engine-folder" type="button" data-i18n="engineFolder"></button><button id="engine-download" class="primary" type="button" data-i18n="engineDownload"></button></div>
+    </dialog>
+    <dialog id="interop-dialog" aria-labelledby="interop-title">
+      <h2 id="interop-title" data-i18n="projectOptions"></h2>
+      <div class="capture-field"><button id="import-camtasia" data-i18n="importCamtasia"></button><button id="export-camtasia" data-i18n="exportCamtasia"></button></div>
+      <div class="capture-field" id="relink-field" hidden><button id="relink-camtasia" data-i18n="relinkCamtasia"></button></div>
+      <div class="capture-field"><button id="import-subtitles" data-i18n="importSubtitles"></button><button id="export-subtitles" data-i18n="exportSubtitles"></button></div>
+      <div class="dialog-actions"><button id="close-interop" data-i18n="close"></button></div>
+    </dialog>
+    <dialog id="recorder" aria-labelledby="recorder-title">
+      <header class="dialog-head"><span class="record-dot" aria-hidden="true"></span><h2 id="recorder-title" data-i18n="recorderTitle"></h2></header>
+      <p data-i18n="recordHelp"></p>
+      <div id="capture-options">
+        <label class="capture-field"><span data-i18n="captureTarget"></span><select id="capture-mode"></select></label>
+        <label id="capture-window-field" class="capture-field" hidden><span data-i18n="captureWindow"></span><select id="capture-window"></select></label>
+        <div id="capture-region-field" hidden>
+          <label class="capture-field"><span data-i18n="monitor"></span><select id="capture-monitor"></select></label>
+          <button id="capture-preview" type="button" data-i18n="capturePreview"></button>
+          <div id="region-preview" class="region-preview" hidden>
+            <img id="region-image" alt="" draggable="false" />
+            <div id="region-outline" aria-hidden="true" hidden></div>
+          </div>
+          <div class="region-fields">
+            <label><span>X</span><input type="number" id="capture-x" min="0" step="1" /></label>
+            <label><span>Y</span><input type="number" id="capture-y" min="0" step="1" /></label>
+            <label><span data-i18n="captureWidth"></span><input type="number" id="capture-width" min="16" step="1" /></label>
+            <label><span data-i18n="captureHeight"></span><input type="number" id="capture-height" min="16" step="1" /></label>
+          </div>
+        </div>
+        <div class="capture-options">
+          <label><input type="checkbox" id="record-system" checked /><span data-i18n="systemAudio"></span></label>
+          <label><input type="checkbox" id="record-microphone" checked /><span data-i18n="microphone"></span></label>
+          <label><input type="checkbox" id="record-cursor" checked /><span data-i18n="cursorEvents"></span></label>
+        </div>
+        <button id="capture-identify" class="quiet" type="button" data-i18n="identifyMonitors" hidden></button>
+      </div>
+      <section class="record-folder" aria-labelledby="record-folder-title">
+        <h3 id="record-folder-title" data-i18n="recordingFolder"></h3>
+        <output id="record-folder-path"></output>
+        <div class="record-folder-actions">
+          <button id="record-change-folder" type="button" data-i18n="recordChangeFolder"></button>
+          <button id="record-default-folder" class="quiet" type="button" data-i18n="recordDefaultFolder"></button>
+          <button id="record-open-folder-setup" type="button" data-i18n="recordOpenFolder"></button>
+        </div>
+      </section>
+      <p id="record-error" class="record-error" role="alert" hidden></p>
+      <div class="dialog-actions"><button id="record-close" type="button" data-i18n="close"></button><button id="record-toggle" class="record solid" type="button" data-i18n="startRecord"></button></div>
+    </dialog>
   </body>
 </html>

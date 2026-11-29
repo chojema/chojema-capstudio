@@ -4,7 +4,6 @@ type Messages<K extends string> = Record<Lang, Record<K, string>>;
 /** Korean is the default; English is the alternative. */
 export const LANG_NAMES: Record<Lang, string> = { ko: "한국어", en: "English" };
 
-// shortcut: saved per app (each app has its own webview storage); move to a shared settings file when the apps share preferences.
 const STORAGE_KEY = "capstudio.lang";
 
 const common = defineMessages({

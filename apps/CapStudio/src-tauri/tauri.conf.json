@@ -13,12 +13,18 @@
     "windows": [
       {
         "title": "CapStudio",
-        "width": 800,
-        "height": 600
+        "width": 1440,
+        "height": 940,
+        "minWidth": 760,
+        "minHeight": 580
       }
     ],
     "security": {
-      "csp": null
+      "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost; img-src 'self' asset: http://asset.localhost data: blob:; media-src 'self' asset: http://asset.localhost blob:; style-src 'self' 'unsafe-inline'",
+      "assetProtocol": {
+        "enable": true,
+        "scope": []
+      }
     }
   },
   "bundle": {
