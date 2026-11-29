@@ -4,6 +4,10 @@
 
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [0.15.0] - 2026-11-29
+
+- Saving a project now copies the video, images, and audio it uses into the project folder's `media` subfolder and records relative paths. Move the folder or copy it to another computer (including between Windows and macOS) and it still opens. Projects from earlier versions collect their media the next time you save.
+
 ## [0.14.0] - 2026-11-29
 
 - Add a **Pan** button to the program monitor so moving objects and moving the view are separate. With Pan on, dragging moves the whole canvas view and leaves objects in place. With Pan off, dragging only selects and moves objects; the middle button and the wheel still move the view at any time.

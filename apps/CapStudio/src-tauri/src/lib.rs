@@ -3,6 +3,7 @@ mod camtasia;
 mod export;
 mod capture_bundle;
 mod engine_download;
+mod project_media;
 mod subtitles;
 mod recording;
 mod recording_archive;
@@ -597,6 +598,7 @@ async fn open_project(
     }
     let mut project: Project =
         serde_json::from_slice(&fs::read(path).map_err(error)?).map_err(error)?;
+    project_media::resolve(&mut project, &folder);
     project.validate()?;
     prepare_media(&app, &mut project)?;
     *state.project.lock().map_err(error)? = Some(folder);
@@ -684,12 +686,19 @@ async fn export_camtasia(app: AppHandle, project: Project) -> Result<Option<Path
     Ok(Some(path))
 }
 
+/// Where a project was saved and which media entries now point at copies inside its folder.
+#[derive(serde::Serialize)]
+struct Saved {
+    folder: PathBuf,
+    media: Vec<(String, PathBuf)>,
+}
+
 #[tauri::command]
 async fn save_project(
     app: AppHandle,
     state: State<'_, Session>,
     mut project: Project,
-) -> Result<Option<PathBuf>, String> {
+) -> Result<Option<Saved>, String> {
     project.validate()?;
     for entry in &mut project.media {
         entry.waveform = None;
@@ -732,8 +741,12 @@ async fn save_project(
         }
         folder
     };
+    let moved = project_media::collect(&mut project, &folder)?;
+    for (_, path) in &moved {
+        asset(&app, path)?;
+    }
     let mut output = tempfile::NamedTempFile::new_in(&folder).map_err(error)?;
-    serde_json::to_writer_pretty(&mut output, &project).map_err(error)?;
+    serde_json::to_writer_pretty(&mut output, &project_media::portable(&project, &folder)).map_err(error)?;
     if output.as_file().metadata().map_err(error)?.len() > 12_000_000 {
         return Err("Project file is too large.".into());
     }
@@ -741,7 +754,7 @@ async fn save_project(
     output.persist(folder.join("edit.json")).map_err(error)?;
     *state.project.lock().map_err(error)? = Some(folder.clone());
     clear_recovery(&app);
-    Ok(Some(folder))
+    Ok(Some(Saved { folder, media: moved }))
 }
 
 #[tauri::command]

@@ -32,7 +32,7 @@ Choose an app window, a single monitor, all monitors, or a custom region under *
 
 ## Projects and recovery
 
-Projects are saved in a `.capstudio` folder that refers to the original media. Keep those files in place when reopening a project.
+Projects are saved in a `.capstudio` folder. Saving copies the video, images, and audio the project uses into the folder's `media` subfolder and records them with relative paths, so you can move the folder or copy it to another computer and it still opens.
 
 Unsaved changes are written to a recovery copy in the app data folder every minute. If CapStudio closes unexpectedly, it offers to recover them on the next launch. The recovery copy is removed when you save, start a new project, open a project, or quit normally.
 

@@ -2986,9 +2986,18 @@ button("open").onclick = async () => {
 };
 async function persistProject() {
   commitTitle();
-  const path = await invoke<string | null>("save_project", { project });
-  if (path) { dirty = false; updateDirty(); status(t("saved") + " · " + shownPath(path)); }
-  return path;
+  const saved = await invoke<{ folder: string; media: [string, string][] } | null>("save_project", { project });
+  if (!saved) return null;
+  if (saved.media.length) {
+    // Media now lives in the project folder; point this session and its undo history at the copies.
+    const moved = new Map(saved.media);
+    for (const snapshot of [project, ...past, ...future]) {
+      for (const media of snapshot.media) media.path = moved.get(media.id) ?? media.path;
+    }
+    render();
+  }
+  dirty = false; updateDirty(); status(t("saved") + " · " + shownPath(saved.folder));
+  return saved.folder;
 }
 
 function saveProject() {
