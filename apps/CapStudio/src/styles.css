@@ -217,6 +217,7 @@ h3 { font-size: 12px; font-weight: 700; }
 .clip[data-missing] { border-style: dashed; border-color: #ffb66b; }
 .clip[aria-pressed="true"] { border-color: #dfc5ff; box-shadow: 0 0 0 1px #dfc5ff; z-index: 1; }
 .track .clip.drag-source { opacity: .24; }
+.timeline-marquee { position: absolute; z-index: 9; border: 1px solid #dfc5ff; background: #c2a9fa29; pointer-events: none; }
 .track .clip.drag-preview { opacity: .92; z-index: 2; pointer-events: none; border-color: #dfc5ff; box-shadow: 0 0 0 1px #dfc5ff; }
 .track .clip.drag-preview[data-invalid] { border-color: #ff9aa2; box-shadow: 0 0 0 1px #ff9aa2; }
 .clip .clip-title { position: relative; padding: 2px 5px; width: 100%; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: #ffffff17; }

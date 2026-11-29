@@ -259,7 +259,7 @@ dependencies = [
 
 [[package]]
 name = "capstudio"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "base64 0.23.1",
  "capstudio-core",
@@ -278,7 +278,7 @@ dependencies = [
 
 [[package]]
 name = "capstudio-core"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "serde",
  "serde_json",

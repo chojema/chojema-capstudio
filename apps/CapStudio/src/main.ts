@@ -59,7 +59,7 @@ const messages = defineMessages({
     hideTrack: "끄기", showTrack: "켜기", addToTimeline: "타임라인에 추가",
     trackTitle: "트랙 이름", trackState: "트랙 상태", trackActive: "활성", trackMuteAudio: "오디오 끔", trackMuteVideo: "오디오만", trackOff: "비활성",
     trackActions: "트랙 메뉴", trackMoveUp: "위로 이동", trackMoveDown: "아래로 이동", trackDuplicate: "트랙 복사", trackDelete: "트랙 삭제", trackCopySuffix: "복사",
-    copyClip: "클립 복사", cutClip: "클립 오려두기", pasteClip: "클립 붙여넣기", clipCopied: "클립을 복사했습니다.", clipCut: "클립을 오려두었습니다.", clipPasted: "클립을 붙여넣었습니다.",
+    copyClip: "클립 복사", cutClip: "클립 오려두기", pasteClip: "클립 붙여넣기", clipCopied: "클립을 복사했습니다.", clipCut: "클립을 오려두었습니다.", clipPasted: "클립을 붙여넣었습니다.", clipsSelected: "클립 {count}개를 선택했습니다.",
     ready: "준비", importing: "미디어를 분석하는 중…", saved: "프로젝트 저장 완료", exporting: "MP4를 렌더링하는 중…",
     exportChoosePath: "저장 위치를 선택하세요.", exportPass: "{attempt}회차 렌더링 중", exportVerifying: "파일 크기를 확인하는 중…", exportWriting: "파일을 저장하는 중…", exportBelowTarget: "이 영상은 지정한 크기보다 작은 용량으로 저장됐습니다.",
     exported: "내보내기 완료", exportTitle: "MP4 내보내기", exportResolution: "해상도", exportOriginal: "원본", exportFps: "초당 프레임 수", exportQuality: "화질", qualityHigh: "높음", qualityMedium: "보통", qualityLow: "낮음", exportAudio: "음질(AAC)", exportLimit: "최대 파일 크기 지정", exportSize: "최대 크기(MB)", exportLimitHelp: "해상도를 유지하고 지정 용량 안에서 가능한 한 가깝게 인코딩합니다. 필요한 경우 초당 프레임 수와 음질을 조정합니다.", exportGpu: "GPU 가속 사용", exportGpuChecking: "GPU 가속 사용(확인 중)", exportGpuNone: "GPU 가속 사용(사용 가능한 GPU 인코더 없음)", exportAdjusted: "크기에 맞추려고 {fps} fps, 음질 {audio} kbps로 조정했습니다.", exportFallback: "지정 용량에 맞추기 위해 CPU로 다시 인코딩했습니다.", invalid: "다른 클립과 겹치거나 원본 범위를 벗어났습니다.", opened: "프로젝트를 열었습니다.",
@@ -131,7 +131,7 @@ const messages = defineMessages({
     hideTrack: "Disable", showTrack: "Enable", addToTimeline: "Add to timeline",
     trackTitle: "Track name", trackState: "Track state", trackActive: "Active", trackMuteAudio: "Mute audio", trackMuteVideo: "Audio only", trackOff: "Off",
     trackActions: "Track actions", trackMoveUp: "Move up", trackMoveDown: "Move down", trackDuplicate: "Duplicate track", trackDelete: "Delete track", trackCopySuffix: "copy",
-    copyClip: "Copy clip", cutClip: "Cut clip", pasteClip: "Paste clip", clipCopied: "Clip copied.", clipCut: "Clip cut.", clipPasted: "Clip pasted.",
+    copyClip: "Copy clip", cutClip: "Cut clip", pasteClip: "Paste clip", clipCopied: "Clip copied.", clipCut: "Clip cut.", clipPasted: "Clip pasted.", clipsSelected: "{count} clips selected.",
     ready: "Ready", importing: "Analyzing media…", saved: "Project saved", exporting: "Rendering MP4…",
     exportChoosePath: "Choose where to save the file.", exportPass: "Rendering pass {attempt}", exportVerifying: "Checking file size…", exportWriting: "Saving the file…", exportBelowTarget: "This video was saved below the requested size.",
     exported: "Export complete", exportTitle: "Export MP4", exportResolution: "Resolution", exportOriginal: "original", exportFps: "Frame rate", exportQuality: "Quality", qualityHigh: "High", qualityMedium: "Medium", qualityLow: "Low", exportAudio: "Audio (AAC)", exportLimit: "Limit file size", exportSize: "Maximum size (MB)", exportLimitHelp: "Targets the largest feasible file within the limit at the selected resolution. The frame rate and audio bitrate may be adjusted.", exportGpu: "Use GPU acceleration", exportGpuChecking: "Use GPU acceleration (checking)", exportGpuNone: "Use GPU acceleration (no GPU encoder available)", exportAdjusted: "Adjusted to {fps} fps and {audio} kbps audio to fit the size.", exportFallback: "The CPU re-encoded the video to fit the size target.", invalid: "The clip overlaps another clip or exceeds its source bounds.", opened: "Project opened.",
@@ -179,6 +179,9 @@ let project = newProject();
 let personalMedia: Media[] = [];
 let personalLoaded = false;
 let selection: string | undefined;
+// Clips added with Shift/Ctrl/Cmd-click, a marquee or Select All. `selection` stays the primary clip shown in the
+// inspector; when it is not in this set (any code that selects another clip), the selection is that clip alone.
+let multi = new Set<string>();
 let sourcePreview: string | undefined;
 let filter: Kind | "all" = "all";
 let playhead = 0;
@@ -212,10 +215,10 @@ let regionStart: { x: number; y: number; pointer: number } | undefined;
 const regionFields = ["x", "y", "width", "height"] as const;
 let dirty = false;
 let busy = false;
-let clipClipboard: { clip: Clip; media?: Media } | undefined;
+let clipClipboard: { clip: Clip; media?: Media }[] | undefined;
 const past: Project[] = [];
 const future: Project[] = [];
-type ClipDrag = { type: "clip"; clip: Clip; offset: number; preview?: HTMLElement };
+type ClipDrag = { type: "clip"; clip: Clip; offset: number; preview?: HTMLElement; group?: Clip[]; previews?: HTMLElement[] };
 type TrimDrag = { type: "trim"; clip: Clip; side: "start" | "end" };
 type EffectKind = AudioEffectKind | "cursorHighlight" | "cursorClick";
 type Drag = { type: "media"; media: Media } | { type: "group"; id: string } | { type: "effect"; effect: EffectKind } | { type: "morph" } | { type: "transition"; kind: TransitionKind } | { type: "shape"; kind: GraphicKind } | ClipDrag | TrimDrag;
@@ -237,6 +240,19 @@ function status(message: string, error = false) {
 
 function findMedia(id: string | undefined) { return project.media.find((item) => item.id === id); }
 function selectedClip() { return project.clips.find((clip) => clip.id === selection); }
+function selectedIds(): Set<string> {
+  if (!selection) return new Set();
+  return multi.has(selection) ? new Set(project.clips.filter((clip) => multi.has(clip.id)).map((clip) => clip.id)) : new Set([selection]);
+}
+/** Replaces the selection; the first id becomes the primary clip unless `primary` is given. */
+function selectClips(ids: Iterable<string>, primary?: string) {
+  multi = new Set(ids);
+  selection = primary && multi.has(primary) ? primary : multi.values().next().value;
+  transitionFor = undefined;
+  morphSelection = undefined;
+  if (multi.size > 1) status(t("clipsSelected").replace("{count}", String(multi.size)));
+  showProgram();
+}
 function previewMedia() { return findMedia(sourcePreview) ?? personalMedia.find(item => item.id === sourcePreview); }
 function shownDuration() { return previewMedia()?.frames ?? duration(project.clips); }
 function currentHead() { return sourcePreview ? sourceHead : playhead; }
@@ -527,67 +543,86 @@ function splitSelected() {
 }
 
 function deleteSelected() {
-  const clip = selectedClip();
-  if (!clip) return;
+  const ids = selectedIds();
+  if (!ids.size) return;
   remember();
-  project.clips = project.clips.filter((item) => item.id !== clip.id);
+  project.clips = project.clips.filter((item) => !ids.has(item.id));
   selection = undefined;
+  multi.clear();
   afterEdit();
 }
 
+/** Clips a copy or cut acts on: the whole selection when `clip` is part of it, otherwise `clip` alone. */
+function clipsFor(clip?: Clip) {
+  const selected = selectedIds();
+  const ids = clip && selected.has(clip.id) ? selected : new Set(clip ? [clip.id] : []);
+  return project.clips.filter((item) => ids.has(item.id));
+}
+
+function storeClipboard(clips: Clip[]) {
+  clipClipboard = clips.map((clip) => {
+    const media = findMedia(clip.mediaId);
+    return { clip: structuredClone(clip), media: media ? structuredClone(media) : undefined };
+  });
+}
+
 function copySelected(clip = selectedClip()) {
-  if (!clip) return;
-  const media = findMedia(clip.mediaId);
-  clipClipboard = { clip: structuredClone(clip), media: media ? structuredClone(media) : undefined };
+  const clips = clipsFor(clip);
+  if (!clips.length) return;
+  storeClipboard(clips);
   status(t("clipCopied"));
 }
 
 function cutSelected(clip = selectedClip()) {
-  if (busy || !clip) return;
-  const media = findMedia(clip.mediaId);
-  clipClipboard = { clip: structuredClone(clip), media: media ? structuredClone(media) : undefined };
+  const clips = clipsFor(clip);
+  if (busy || !clips.length) return;
+  storeClipboard(clips);
   remember();
-  project.clips = project.clips.filter((item) => item.id !== clip.id);
-  if (selection === clip.id) { selection = undefined; transitionFor = undefined; morphSelection = undefined; }
+  project.clips = project.clips.filter((item) => !clips.includes(item));
+  if (!selectedClip()) { selection = undefined; transitionFor = undefined; morphSelection = undefined; }
+  multi.clear();
   afterEdit();
   status(t("clipCut"));
 }
 
+/** Pastes the clipboard keeping the clips' relative times and tracks, at the playhead (or the given spot). */
 function pasteClip(targetTrack?: number, targetFrame?: number) {
-  if (busy || !clipClipboard) return;
-  const sourceMedia = findMedia(clipClipboard.clip.mediaId) ?? clipClipboard.media;
-  if (!sourceMedia) return;
-  if (sourceMedia.missing) { status(t("missing"), true); return; }
-  const preferredTrack = clamp(targetTrack ?? selectedClip()?.track ?? clipClipboard.clip.track, 0, Math.max(0, rows.length - 1));
-  const desiredStart = clamp(Math.round(targetFrame ?? playhead), 0, Math.max(0, LIMIT - clipClipboard.clip.length));
-  const makeCandidate = (track: number, start: number): Clip => ({
-    ...structuredClone(clipClipboard!.clip),
-    id: clipId(),
-    track,
-    start,
-  });
-  let next: Clip | undefined;
-  const otherTracks = rows.map((_, i) => i).filter((i) => i !== preferredTrack)
+  if (busy || !clipClipboard?.length) return;
+  const items = clipClipboard.map(({ clip, media }) => ({ clip, media: findMedia(clip.mediaId) ?? media }));
+  if (items.some((item) => !item.media)) return;
+  if (items.some((item) => item.media!.missing)) { status(t("missing"), true); return; }
+  const base = Math.min(...items.map(({ clip }) => clip.start));
+  const span = Math.max(...items.map(({ clip }) => clip.start + clip.length)) - base;
+  const top = Math.min(...items.map(({ clip }) => clip.track));
+  const lastTrack = Math.max(0, rows.length - 1 - (Math.max(...items.map(({ clip }) => clip.track)) - top));
+  const preferredTrack = clamp(targetTrack ?? selectedClip()?.track ?? top, 0, lastTrack);
+  const desiredStart = clamp(Math.round(targetFrame ?? playhead), 0, Math.max(0, LIMIT - span));
+  const place = (track: number, start: number): Clip[] => items.map(({ clip }) => ({
+    ...structuredClone(clip), id: clipId(), track: track + clip.track - top, start: start + clip.start - base }));
+  const fits = (clips: Clip[]) => clips.every((clip, i) => validClip(clip, items[i].media!, [...project.clips, ...clips]));
+  let next: Clip[] | undefined;
+  const tracks = Array.from({ length: lastTrack + 1 }, (_, i) => i)
     .sort((a, b) => Math.abs(a - preferredTrack) - Math.abs(b - preferredTrack));
-  for (const track of [preferredTrack, ...otherTracks]) {
-    const candidate = makeCandidate(track, desiredStart);
-    if (validClip(candidate, sourceMedia, project.clips)) { next = candidate; break; }
+  for (const track of tracks) {
+    const candidate = place(track, desiredStart);
+    if (fits(candidate)) { next = candidate; break; }
   }
-  if (!next) {
-    let start = desiredStart;
-    const occupied = project.clips.filter((other) => other.track === preferredTrack).sort((a, b) => a.start - b.start);
-    for (const other of occupied) {
-      if (start + clipClipboard.clip.length <= other.start) break;
-      if (start < other.start + other.length) start = other.start + other.length;
-    }
-    const candidate = makeCandidate(preferredTrack, start);
-    if (validClip(candidate, sourceMedia, project.clips)) next = candidate;
+  // No free tracks: slide later on the preferred tracks, past whatever blocks the group.
+  for (let start = desiredStart; !next && start + span <= LIMIT;) {
+    const candidate = place(preferredTrack, start);
+    if (fits(candidate)) { next = candidate; break; }
+    const blockers = candidate.flatMap((clip) => project.clips
+      .filter((other) => other.track === clip.track && other.start < clip.start + clip.length && clip.start < other.start + other.length)
+      .map((other) => other.start + other.length - (clip.start - start)));
+    if (!blockers.length) break;
+    start = Math.max(start + 1, ...blockers);
   }
   if (!next) { status(t("invalid"), true); return; }
   remember();
-  if (!findMedia(sourceMedia.id)) project.media.push(structuredClone(sourceMedia));
-  project.clips.push(next);
-  selection = next.id;
+  for (const { media } of items) if (!findMedia(media!.id)) project.media.push(structuredClone(media!));
+  project.clips.push(...next);
+  multi = new Set(next.map((clip) => clip.id));
+  selection = next[0].id;
   transitionFor = undefined;
   morphSelection = undefined;
   afterEdit();
@@ -800,6 +835,46 @@ function deleteTrack(index: number) {
 
 function rowTrack(row: HTMLElement) { return Number(row.dataset.track); }
 
+/** Dragging from an empty part of a track selects the clips the rectangle touches; Shift or Ctrl/Cmd adds to the selection. */
+function startMarquee(event: PointerEvent) {
+  if (event.button !== 0 || busy || event.target !== event.currentTarget) return;
+  const grid = el("time-grid");
+  const origin = { x: event.clientX, y: event.clientY };
+  const kept = event.shiftKey || event.metaKey || event.ctrlKey ? selectedIds() : new Set<string>();
+  const primary = selection;
+  let box: HTMLElement | undefined;
+  let hits = new Set<string>();
+  const move = (moveEvent: PointerEvent) => {
+    if (moveEvent.pointerId !== event.pointerId) return;
+    if (!box && Math.hypot(moveEvent.clientX - origin.x, moveEvent.clientY - origin.y) < 4) return;
+    box ??= grid.appendChild(element("div", "timeline-marquee"));
+    const area = grid.getBoundingClientRect();
+    const [left, right] = [Math.min(origin.x, moveEvent.clientX), Math.max(origin.x, moveEvent.clientX)];
+    const [top, bottom] = [Math.min(origin.y, moveEvent.clientY), Math.max(origin.y, moveEvent.clientY)];
+    Object.assign(box.style, { left: left - area.left + "px", top: top - area.top + "px", width: right - left + "px", height: bottom - top + "px" });
+    hits = new Set(kept);
+    for (const block of grid.querySelectorAll<HTMLElement>(".track .clip[data-clip]")) {
+      const rect = block.getBoundingClientRect();
+      const inside = rect.left < right && left < rect.right && rect.top < bottom && top < rect.bottom;
+      if (inside) hits.add(block.dataset.clip!);
+      block.setAttribute("aria-pressed", String(hits.has(block.dataset.clip!)));
+    }
+  };
+  const end = (upEvent: PointerEvent) => {
+    if (upEvent.pointerId !== event.pointerId) return;
+    window.removeEventListener("pointermove", move);
+    window.removeEventListener("pointerup", end);
+    window.removeEventListener("pointercancel", end);
+    if (!box) return;
+    box.remove();
+    suppressDragClick = true;
+    selectClips(hits, primary);
+  };
+  window.addEventListener("pointermove", move);
+  window.addEventListener("pointerup", end);
+  window.addEventListener("pointercancel", end);
+}
+
 function syncTracks() {
   if (rows.length === project.muted.length) return;
   nativeMedia.forEach(clearPlayer);
@@ -810,6 +885,7 @@ function syncTracks() {
     const row = element("div", "track");
     row.dataset.track = String(i);
     row.onclick = () => { selection = undefined; showProgram(); };
+    row.onpointerdown = startMarquee;
     el("time-grid").insertBefore(row, el("timeline-range"));
     const label = element("div", "track-label");
     label.dataset.trackLabel = String(i);
@@ -902,6 +978,7 @@ el("timeline-scroll").addEventListener("scroll", scheduleWaveforms, { passive: t
 
 function renderTimeline() {
   waveforms.length = 0;
+  const chosen = selectedIds();
   const visibleWidth = timelineViewWidth();
   const end = duration(project.clips);
   if (timelineRange && timelineRange[1] > end) {
@@ -937,7 +1014,7 @@ function renderTimeline() {
       block.style.width = Math.max(2, clip.length * scale / FPS - 1) + "px";
       block.toggleAttribute("data-missing", Boolean(media?.missing));
       block.title = (media?.name || t("missing")) + " · " + timecode(clip.length) + (media?.missing ? "\n" + t("missing") : "");
-      block.setAttribute("aria-pressed", String(selection === clip.id));
+      block.setAttribute("aria-pressed", String(chosen.has(clip.id)));
       block.toggleAttribute("data-fx", Boolean(clip.audioEffects));
       const appendTransitionBadge = (edge: "in" | "out", transition: Transition, startFrame: number, spanFrames: number) => {
         const badge = element("span", "clip-transition-badge");
@@ -1007,6 +1084,22 @@ function renderTimeline() {
       }
       block.addEventListener("click", (event) => {
         event.stopPropagation();
+        const primary = selectedClip();
+        if (event.metaKey || event.ctrlKey) {
+          const ids = selectedIds();
+          if (ids.has(clip.id)) ids.delete(clip.id); else ids.add(clip.id);
+          selectClips(ids, ids.has(clip.id) ? clip.id : selection === clip.id ? undefined : selection);
+          return;
+        }
+        if (event.shiftKey && primary) {
+          // Range: every clip overlapping the time span and tracks between the primary clip and this one.
+          const [from, to] = [Math.min(primary.start, clip.start), Math.max(primary.start + primary.length, clip.start + clip.length)];
+          const [low, high] = [Math.min(primary.track, clip.track), Math.max(primary.track, clip.track)];
+          selectClips(project.clips.filter((item) => item.track >= low && item.track <= high &&
+            item.start < to && from < item.start + item.length).map((item) => item.id), primary.id);
+          return;
+        }
+        multi.clear();
         const hit = event.target as HTMLElement;
         const marker = hit.closest<HTMLElement>("[data-morph-point]");
         const arrow = hit.closest(".clip-morph");
@@ -1022,7 +1115,9 @@ function renderTimeline() {
         const side = hit.dataset.trim as TrimDrag["side"] | undefined;
         if (side) { startDrag(event, { type: "trim", clip, side }); return; }
         const offset = event.clientX - block.getBoundingClientRect().left;
-        startDrag(event, { type: "clip", clip, offset });
+        const ids = selectedIds();
+        const group = ids.size > 1 && ids.has(clip.id) ? project.clips.filter((item) => ids.has(item.id)) : undefined;
+        startDrag(event, { type: "clip", clip, offset, group });
       });
       for (const side of ["start", "end"] as const) {
         const grip = element("span", "clip-trim");
@@ -1310,10 +1405,10 @@ function timelineFrame(x: number, max = LIMIT - 1) {
   return clamp(Math.round((x - el("time-grid").getBoundingClientRect().left) * FPS / scale), 0, max);
 }
 
-function timelineSnapTargets(excludeClipId?: string, includeMorph = false) {
+function timelineSnapTargets(exclude?: string | Set<string>, includeMorph = false) {
   const targets = [0, playhead];
   for (const clip of project.clips) {
-    if (clip.id === excludeClipId) continue;
+    if (typeof exclude === "string" ? clip.id === exclude : exclude?.has(clip.id)) continue;
     targets.push(clip.start, clip.start + clip.length);
     if (includeMorph && clip.morph) {
       const span = morphSpan(clip);
@@ -1327,7 +1422,7 @@ function timelineSnapTargets(excludeClipId?: string, includeMorph = false) {
   return targets;
 }
 
-function snapClipStart(rawStart: number, length: number, fine: boolean, excludeClipId?: string) {
+function snapClipStart(rawStart: number, length: number, fine: boolean, excludeClipId?: string | Set<string>) {
   const clamped = clamp(rawStart, 0, LIMIT - length);
   if (fine) return { start: clamped, snap: undefined };
   const threshold = 8 * FPS / scale;
@@ -1376,8 +1471,23 @@ function clipDrop(item: ClipDrag, target: HTMLElement, x: number, fine = false) 
   const raw = target.classList.contains("timeline-tools")
     ? playhead - Math.round(offset * FPS / scale)
     : Math.round((x - offset - el("time-grid").getBoundingClientRect().left) * FPS / scale);
-  const { start, snap } = snapClipStart(raw, clip.length, fine || target.classList.contains("timeline-tools"), clip.id);
+  const exclude = item.group ? new Set(item.group.map((member) => member.id)) : clip.id;
+  const { start, snap } = snapClipStart(raw, clip.length, fine || target.classList.contains("timeline-tools"), exclude);
   return { ...clip, track: track ?? clip.track, start, snap };
+}
+
+/** The dragged group shifted by the dragged clip's move, kept inside the timeline and the existing tracks. */
+function groupDrop(item: ClipDrag, target: HTMLElement, x: number, fine: boolean) {
+  const group = item.group!;
+  const next = clipDrop(item, target, x, fine);
+  const shift = Math.max(next.start - item.clip.start, -Math.min(...group.map((clip) => clip.start)));
+  const tracks = group.map((clip) => clip.track);
+  const lift = clamp(next.track - item.clip.track, -Math.min(...tracks), rows.length - 1 - Math.max(...tracks));
+  const moved = group.map((clip) => ({ ...clip, start: clip.start + shift, track: clip.track + lift }));
+  const ids = new Set(group.map((clip) => clip.id));
+  const others = project.clips.filter((clip) => !ids.has(clip.id));
+  const valid = moved.map((clip) => { const media = findMedia(clip.mediaId); return Boolean(media && validClip(clip, media, [...others, ...moved])); });
+  return { moved, valid, snap: next.snap };
 }
 
 document.addEventListener("pointerdown", () => { suppressDragClick = false; }, true);
@@ -1428,6 +1538,31 @@ document.addEventListener("pointermove", (event) => {
     drag.preview?.remove();
     drag.source.classList.remove("drag-source");
     showTimelineSnap();
+    return;
+  }
+  if (drag.group) {
+    const current = drag, group = drag.group;
+    const { moved, valid, snap } = groupDrop(current, target, event.clientX, event.altKey);
+    if (!drag.active && moved.every((clip, i) => clip.start === group[i].start && clip.track === group[i].track)) return;
+    current.active = true;
+    showTimelineSnap(snap);
+    const previews = current.previews ??= moved.map((clip) => {
+      const source = document.querySelector<HTMLElement>(`.clip[data-clip="${clip.id}"]`)!;
+      source.classList.add("drag-source");
+      const preview = source.cloneNode(true) as HTMLElement;
+      preview.removeAttribute("data-clip");
+      preview.setAttribute("aria-hidden", "true");
+      preview.inert = true;
+      preview.classList.remove("drag-source");
+      preview.classList.add("drag-preview");
+      return preview;
+    });
+    moved.forEach((clip, i) => {
+      const preview = previews[i];
+      preview.style.left = clip.start * scale / FPS + "px";
+      preview.toggleAttribute("data-invalid", !valid[i]);
+      if (preview.parentElement !== rows[clip.track]) rows[clip.track].append(preview);
+    });
     return;
   }
   const next = clipDrop(drag, target, event.clientX, event.altKey);
@@ -1488,6 +1623,12 @@ document.addEventListener("pointerup", (event) => {
     if (!item.media.missing && !addMedia([item.media], dropPosition(hit, event.clientX, event.altKey, item.media.frames), false)) status(t("invalid"), true);
   } else if (item.type === "group") {
     if (!addMedia(groupMembers(item.id), dropPosition(hit, event.clientX, event.altKey))) status(t("invalid"), true);
+  } else if (item.group) {
+    const { moved, valid } = groupDrop(item, hit, event.clientX, event.altKey);
+    if (!valid.every(Boolean)) { status(t("invalid"), true); return; }
+    remember();
+    for (const clip of moved) Object.assign(project.clips.find((entry) => entry.id === clip.id)!, { start: clip.start, track: clip.track });
+    afterEdit();
   } else {
     const { start, track } = clipDrop(item, hit, event.clientX, event.altKey);
     selection = item.clip.id;
@@ -1633,7 +1774,9 @@ function cancelDrag() {
   }
   if (drag?.type === "clip") {
     drag.preview?.remove();
+    drag.previews?.forEach((preview) => preview.remove());
     drag.source.classList.remove("drag-source");
+    document.querySelectorAll(".clip.drag-source").forEach((block) => block.classList.remove("drag-source"));
   }
   drag = undefined;
   highlightDrop();
@@ -3716,6 +3859,7 @@ document.addEventListener("keydown", (event) => {
     if (event.code === "KeyC" && selectedClip()) { event.preventDefault(); copySelected(); return; }
     if (event.code === "KeyX" && selectedClip()) { event.preventDefault(); cutSelected(); return; }
     if (event.code === "KeyV" && clipClipboard) { event.preventDefault(); pasteClip(); return; }
+    if (event.code === "KeyA" && project.clips.length) { event.preventDefault(); selectClips(project.clips.map((clip) => clip.id), selection); return; }
   }
   const focused = event.target as HTMLElement;
   if ((event.key === "Delete" || event.key === "Backspace") && !focused.closest("input, select, textarea") &&
