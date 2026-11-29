@@ -2171,8 +2171,24 @@ function changeCanvas(drag: NonNullable<typeof canvasDrag>, point: Point, snap: 
     const before = sourcePoint(pose, drag.point);
     const after = sourcePoint(pose, point);
     const axis = grip === "left" || grip === "right" ? "x" : "y";
-    const edge = bounds[grip] + after[axis] - before[axis];
+    let edge = bounds[grip] + after[axis] - before[axis];
     const limit = { left: bounds.right, top: bounds.bottom, right: 1 - bounds.left, bottom: 1 - bounds.top }[grip];
+    if (threshold > 0) {
+      const mid = axis === "x" ? (bounds.top + bounds.bottom) / 2 : (bounds.left + bounds.right) / 2;
+      const onCanvas = canvasPoint(pose, axis === "x" ? { x: edge, y: mid } : { x: mid, y: edge });
+      const axisSize = axis === "x" ? width : height;
+      const axisThreshold = Math.min(threshold, axisSize / (snapGrid * 2) * .45);
+      const hit = snapOffset([onCanvas[axis]], snapLines(axisSize, snapGrid), axisThreshold);
+      if (hit) {
+        const snappedPoint = axis === "x" ? { x: hit.target, y: onCanvas.y } : { x: onCanvas.x, y: hit.target };
+        const snappedEdge = sourcePoint(pose, snappedPoint)[axis];
+        const snappedAmount = grip === "right" || grip === "bottom" ? 1 - snappedEdge : snappedEdge;
+        if (snappedAmount >= -1e-6 && snappedAmount <= limit - .0001) {
+          edge = snappedEdge;
+          showSnapGuides(axis === "x" ? hit.target : undefined, axis === "y" ? hit.target : undefined);
+        }
+      }
+    }
     const amount = grip === "right" || grip === "bottom" ? 1 - edge : edge;
     const crop = setCrop(item.crop, grip, Math.min(amount, limit - .0001) * 10_000);
     const offset = morphOffset(clip, item.frame);

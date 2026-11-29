@@ -4,6 +4,10 @@
 
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [0.16.1] - 2026-11-29
+
+- Snap crop handles (left, right, top, and bottom) in the program monitor to the active canvas snap grid (`2×2` to `5×5`, including the center line) and show snap guides (hold `Alt` to temporarily disable).
+
 ## [0.16.0] - 2026-11-29
 
 - Add selectable `2×2`, `3×3`, `4×4`, and `5×5` canvas snap grids in the program monitor (keeping the center line in odd grids), with a toggleable dashed grid overlay whose state is remembered.
