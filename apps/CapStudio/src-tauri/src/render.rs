@@ -398,6 +398,15 @@ impl Crop {
     }
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum MaskMode {
+    Alpha,
+    AlphaInvert,
+    Luminosity,
+    LuminosityInvert,
+}
+
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Clip {
@@ -436,6 +445,9 @@ pub struct Clip {
     pub speed: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cursor_fx: Option<CursorFx>,
+    /// When set, this visual clip masks the composite of all lower tracks instead of drawing itself.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mask: Option<MaskMode>,
 }
 
 #[derive(Clone, Copy, Default, Deserialize, Serialize)]
@@ -815,6 +827,7 @@ impl Project {
                         || !matches!(source.kind, Kind::Video | Kind::Audio)
                 })
                 || clip.cursor_fx.is_some_and(|fx| source.kind != Kind::Cursor || !(0.25..=4.0).contains(&fx.scale()))
+                || (clip.mask.is_some() && (clip.kind(source) == Kind::Audio || source.kind == Kind::Cursor))
                 || clip.volume > 100
                 || clip.fade_in >= clip.length
                 || clip.fade_out >= clip.length
@@ -1509,6 +1522,36 @@ fn compose(binary: &Path, project: &Project, output: &Path, mode: OutputMode<'_>
             }
             filters.push(format!("[{video}][{cursor_input}]overlay@{}=x=-256:y=0:enable='{}'[vout{index}]", cursor_filter, enable(start)));
             video = format!("vout{index}");
+        } else if let (true, Some(mask_mode)) = (show_video && kind != Kind::Audio, clip.mask) {
+            let (filter, x, y) = visual_filter(clip, media, width, height, true, local.filter(|_| skip > 0));
+            filters.push(format!(
+                "[{input}:v:0]trim=start={source_in}:duration={source_length},setpts=(PTS-STARTPTS)/{speed},fps={FPS},setpts=PTS+{skip},{filter},setsar=1,setpts=PTS+round({start}/({FPS}*TB))[v{index}]"
+            ));
+            let base_offset = snapshot.unwrap_or(0);
+            let enable_mask = format!("gte(round(t*{FPS}),{start})*lt(round(t*{FPS}),{stop})");
+            let (canvas_color, extract) = match mask_mode {
+                MaskMode::Alpha => ("black@0", "format=rgba,alphaextract"),
+                MaskMode::AlphaInvert => ("black@0", "format=rgba,alphaextract,negate"),
+                MaskMode::Luminosity => ("black", "format=gray"),
+                MaskMode::LuminosityInvert => ("black", "format=gray,negate"),
+            };
+            filters.push(format!(
+                "color=c={canvas_color}:s={width}x{height}:r={FPS}:d={base_duration},format=rgba,setpts=PTS+{base_offset}[mcan{index}]"
+            ));
+            filters.push(format!(
+                "[mcan{index}][v{index}]overlay=x='{x}':y='{y}':eof_action=pass:repeatlast=0:enable='{enable_mask}',{extract}[ma{index}]"
+            ));
+            filters.push(format!("[{video}]split[mb{index}][mf{index}]"));
+            filters.push(format!(
+                "[mf{index}]format=rgba[mfa{index}];[mfa{index}][ma{index}]alphamerge[mm{index}]"
+            ));
+            filters.push(format!(
+                "color=c=black:s={width}x{height}:r={FPS}:d={base_duration},setpts=PTS+{base_offset}[mbg{index}];[mbg{index}][mm{index}]overlay=0:0:eof_action=pass:repeatlast=0[mcomp{index}]"
+            ));
+            filters.push(format!(
+                "[mb{index}][mcomp{index}]overlay=0:0:eof_action=pass:repeatlast=0:enable='{enable_mask}'[vout{index}]"
+            ));
+            video = format!("vout{index}");
         } else if show_video && kind != Kind::Audio {
             let (filter, x, y) = visual_filter(clip, media, width, height, true, local.filter(|_| skip > 0));
             filters.push(format!(
@@ -2184,6 +2227,7 @@ transition_out: None,
                 stream: None,
                 speed: None,
                 cursor_fx: None,
+                mask: None,
             }],
         };
         render(&ffmpeg, &project, &output).unwrap();
@@ -2481,6 +2525,7 @@ transition_out: None,
                     stream: None,
                     speed: None,
                     cursor_fx: None,
+                mask: None,
                 },
                 Clip {
                     id: "b".into(),
@@ -2503,6 +2548,7 @@ transition_out: None,
                     stream: None,
                     speed: None,
                     cursor_fx: None,
+                mask: None,
                 },
             ],
         };
@@ -2645,6 +2691,7 @@ transition_out: None,
                     stream: None,
                     speed: None,
                     cursor_fx: None,
+                mask: None,
                 },
                 Clip {
                     id: "2".into(),
@@ -2667,6 +2714,7 @@ transition_out: None,
                     stream: None,
                     speed: None,
                     cursor_fx: None,
+                mask: None,
                 },
                 Clip {
                     id: "3".into(),
@@ -2689,6 +2737,7 @@ transition_out: None,
                     stream: None,
                     speed: None,
                     cursor_fx: None,
+                mask: None,
                 },
                 Clip {
                     id: "4".into(),
@@ -2712,6 +2761,7 @@ transition_out: None,
                     stream: None,
                     speed: None,
                     cursor_fx: None,
+                mask: None,
                 },
             ],
         };
@@ -2940,5 +2990,37 @@ transition_out: None,
         assert!(rgb_at(&ffmpeg, &invisible, "0.2", 62, 70).iter().all(|channel| *channel < 10));
         non_fx.media[0].kind = Kind::Image;
         assert!(non_fx.validate().is_err(), "cursor effects belong to cursor clips");
+    }
+
+    #[test]
+    fn layer_mask_roundtrips_and_validates() {
+        for (raw, expected) in [
+            ("alpha", MaskMode::Alpha),
+            ("alphaInvert", MaskMode::AlphaInvert),
+            ("luminosity", MaskMode::Luminosity),
+            ("luminosityInvert", MaskMode::LuminosityInvert),
+        ] {
+            let project: Project = serde_json::from_value(serde_json::json!({
+                "version": 1, "title": "Layer Mask", "size": "720", "canvas": [192, 108], "muted": [false, false],
+                "media": [
+                    {"id": "bg", "name": "BG", "path": "/tmp/bg.png", "kind": "image", "frames": 30, "audio": false, "width": 192, "height": 108},
+                    {"id": "m", "name": "Mask", "path": "/tmp/m.png", "kind": "image", "frames": 30, "audio": false, "width": 192, "height": 108}
+                ],
+                "clips": [
+                    {"id": "c0", "mediaId": "m", "track": 0, "start": 0, "sourceIn": 0, "length": 30, "volume": 100, "mask": raw},
+                    {"id": "c1", "mediaId": "bg", "track": 1, "start": 0, "sourceIn": 0, "length": 30, "volume": 100}
+                ]
+            })).unwrap();
+            assert_eq!(project.clips[0].mask, Some(expected));
+            project.validate().unwrap();
+            let serialized = serde_json::to_value(&project).unwrap();
+            assert_eq!(serialized["clips"][0]["mask"], raw);
+        }
+        let invalid_audio: Project = serde_json::from_value(serde_json::json!({
+            "version": 1, "title": "Invalid Mask", "size": "720", "muted": [false],
+            "media": [{"id": "a", "name": "Audio", "path": "/tmp/a.wav", "kind": "audio", "frames": 30, "audio": true, "width": 0, "height": 0}],
+            "clips": [{"id": "c0", "mediaId": "a", "track": 0, "start": 0, "sourceIn": 0, "length": 30, "volume": 100, "mask": "alpha"}]
+        })).unwrap();
+        assert!(invalid_audio.validate().is_err(), "audio clips cannot carry a layer mask");
     }
 }

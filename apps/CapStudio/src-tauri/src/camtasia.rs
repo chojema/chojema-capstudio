@@ -463,6 +463,7 @@ transition_out: None,
                 stream: None,
                 speed: ((speed - 1.0).abs() > 1e-9).then_some(speed),
                 cursor_fx: None,
+                mask: None,
             });
         }
         if video_src.is_some() && audio_src.is_some() && primary != audio_src {
@@ -1207,6 +1208,7 @@ transition_out: None,
                 stream: None,
                 speed: None,
                 cursor_fx: None,
+                mask: None,
                 transform: Some(Transform {
                     x: channel(&json!(20), 0.0, 1.0, 1.0),
                     y: channel(&json!(-40), 0.0, 1.0, 1.0),
@@ -1387,6 +1389,7 @@ transition_out: None,
                     stream: None,
                     speed: None,
                     cursor_fx: None,
+                mask: None,
                 }],
             };
             fs::write(

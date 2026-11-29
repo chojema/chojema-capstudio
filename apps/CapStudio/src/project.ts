@@ -122,11 +122,15 @@ export function withMorphKey(morph: Morph, frame: number, pose: MorphPose): Morp
   return { ...morph, keys };
 }
 
+export const maskModes = ["alpha", "alphaInvert", "luminosity", "luminosityInvert"] as const;
+export type MaskMode = typeof maskModes[number];
+
 export interface Clip {
   id: string; mediaId: string; track: number; start: number;
   sourceIn: number; length: number; volume: number; transform?: Transform; transformOffset?: number;
   fadeIn?: number; fadeOut?: number;
   crop?: Crop; rotation?: number; audioEffects?: AudioEffects; transition?: Transition; transitionOut?: Transition; morph?: Morph; stream?: "video" | "audio";
+  mask?: MaskMode;
   /** Playback speed of video and audio clips; the clip reads `length × speed` source frames. */
   speed?: number;
   cursorFx?: CursorFx;
@@ -238,6 +242,7 @@ export function validClip(clip: Clip, media: Media, clips: Clip[]): boolean {
     (clip.speed === undefined || (speedable(media) && clip.speed >= MIN_SPEED && clip.speed <= MAX_SPEED)) &&
     (!clip.cursorFx || (media.kind === "cursor" && (clip.cursorFx.scale === undefined ||
       (clip.cursorFx.scale >= 0.25 && clip.cursorFx.scale <= 4)))) &&
+    (!clip.mask || (maskModes.includes(clip.mask) && visual)) &&
     validTransition(clip.transition) && validTransition(clip.transitionOut) &&
     (!clip.audioEffects || (clipAudio(clip, media) && [clip.audioEffects.fadeIn ?? 0, clip.audioEffects.fadeOut ?? 0]
       .every((frames) => Number.isInteger(frames) && frames >= 0 && frames < clip.length))) &&
@@ -360,4 +365,110 @@ export function zoomView(keys: ZoomKey[], frame: number, canvas: [number, number
   const x = Math.min(Math.max(state.cx - viewWidth / 2, 0), width - viewWidth);
   const y = Math.min(Math.max(state.cy - viewHeight / 2, 0), height - viewHeight);
   return { z: state.z, x, y };
+}
+
+export type ReplaceMode = "start" | "end" | "ripple";
+
+/**
+ * Replaces `targetId` in `clips` with `source` using `mode`:
+ * - `start`: aligns the replacement start to the target start, trimmed to target length if longer.
+ * - `end`: aligns the replacement end to the target end, taking the tail if longer.
+ * - `ripple`: keeps the replacement's full length and shifts later clips on the same track.
+ */
+export function replaceClipInTimeline(
+  clips: Clip[],
+  targetId: string,
+  source: { media: Media; clip?: Clip },
+  mode: ReplaceMode,
+  keepEffects = true,
+): { clips: Clip[]; replacedId: string } | undefined {
+  const target = clips.find((clip) => clip.id === targetId);
+  if (!target || source.clip?.id === targetId || source.media.missing) return;
+  const still = isStill(source.media.kind);
+  const srcClip = source.clip;
+  const baseStart = srcClip ? srcClip.sourceIn : 0;
+  const avail = srcClip ? srcClip.length : Math.max(1, source.media.frames);
+  let start = target.start;
+  let length = target.length;
+  let sourceIn = baseStart;
+  if (mode === "start") {
+    length = still ? target.length : Math.min(target.length, avail);
+    sourceIn = still ? 0 : baseStart;
+  } else if (mode === "end") {
+    length = still ? target.length : Math.min(target.length, avail);
+    start = target.start + target.length - length;
+    const trimHead = Math.max(0, avail - length);
+    sourceIn = still ? 0 : baseStart + (srcClip ? sourceSpan(srcClip, trimHead) : trimHead);
+  } else {
+    length = Math.max(1, avail);
+    sourceIn = still ? 0 : baseStart;
+  }
+  if (start < 0 || length < 1 || start + length > LIMIT) return;
+
+  const replaced: Clip = {
+    id: target.id,
+    mediaId: source.media.id,
+    track: target.track,
+    start,
+    sourceIn,
+    length,
+    volume: keepEffects ? target.volume : (srcClip ? srcClip.volume : defaultClipVolume(source.media)),
+    ...(srcClip?.stream ? { stream: srcClip.stream } : {}),
+    ...(srcClip?.speed && !still ? { speed: srcClip.speed } : {}),
+  };
+  const isVisual = clipKind(replaced, source.media) !== "audio" && source.media.kind !== "cursor";
+  const hasAudio = clipAudio(replaced, source.media);
+  if (keepEffects) {
+    if (isVisual) {
+      if (target.transform) replaced.transform = structuredClone(target.transform);
+      if (target.transformOffset) replaced.transformOffset = target.transformOffset;
+      if (target.crop) replaced.crop = { ...target.crop };
+      if (target.rotation) replaced.rotation = target.rotation;
+      if (target.fadeIn) replaced.fadeIn = Math.min(target.fadeIn, length);
+      if (target.fadeOut) replaced.fadeOut = Math.min(target.fadeOut, length);
+      if (target.transition) replaced.transition = { ...target.transition, frames: Math.min(target.transition.frames, length, MAX_TRANSITION) };
+      if (target.transitionOut) replaced.transitionOut = { ...target.transitionOut, frames: Math.min(target.transitionOut.frames, length, MAX_TRANSITION) };
+      if (target.morph) replaced.morph = structuredClone(target.morph);
+      if (target.mask) replaced.mask = target.mask;
+    }
+    if (hasAudio && target.audioEffects) {
+      const cleaned = cleanAudioEffects(target.audioEffects, length);
+      if (cleaned) replaced.audioEffects = cleaned;
+    }
+  } else if (srcClip) {
+    if (srcClip.transform) replaced.transform = structuredClone(srcClip.transform);
+    if (srcClip.transformOffset) replaced.transformOffset = srcClip.transformOffset;
+    if (srcClip.crop) replaced.crop = { ...srcClip.crop };
+    if (srcClip.rotation) replaced.rotation = srcClip.rotation;
+    if (srcClip.fadeIn) replaced.fadeIn = Math.min(srcClip.fadeIn, length);
+    if (srcClip.fadeOut) replaced.fadeOut = Math.min(srcClip.fadeOut, length);
+    if (srcClip.transition) replaced.transition = { ...srcClip.transition, frames: Math.min(srcClip.transition.frames, length) };
+    if (srcClip.transitionOut) replaced.transitionOut = { ...srcClip.transitionOut, frames: Math.min(srcClip.transitionOut.frames, length) };
+    if (srcClip.morph) replaced.morph = structuredClone(srcClip.morph);
+    if (srcClip.audioEffects) {
+      const cleaned = cleanAudioEffects(srcClip.audioEffects, length);
+      if (cleaned) replaced.audioEffects = cleaned;
+    }
+    if (srcClip.cursorFx) replaced.cursorFx = { ...srcClip.cursorFx };
+  }
+
+  const targetEnd = target.start + target.length;
+  const shift = mode === "ripple" ? length - target.length : 0;
+  const nextClips: Clip[] = [];
+  for (const clip of clips) {
+    if (srcClip && clip.id === srcClip.id) continue;
+    if (clip.id === target.id) {
+      nextClips.push(replaced);
+      continue;
+    }
+    if (shift !== 0 && clip.track === target.track && clip.start >= targetEnd) {
+      const shiftedStart = clip.start + shift;
+      if (shiftedStart < 0 || shiftedStart + clip.length > LIMIT) return;
+      nextClips.push({ ...clip, start: shiftedStart });
+    } else {
+      nextClips.push(clip);
+    }
+  }
+  if (!validClip(replaced, source.media, nextClips)) return;
+  return { clips: nextClips, replacedId: replaced.id };
 }

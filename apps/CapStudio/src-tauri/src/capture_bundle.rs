@@ -669,6 +669,7 @@ pub fn open(app: &AppHandle, folder: &Path) -> Result<render::Project, String> {
             stream: None,
             speed: None,
             cursor_fx: None,
+            mask: None,
         });
         project.muted.push(false);
         project.media.push(media);

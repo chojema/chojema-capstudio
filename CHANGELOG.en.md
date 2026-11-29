@@ -4,6 +4,13 @@
 
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [0.16.0] - 2026-11-29
+
+- Add selectable `2×2`, `3×3`, `4×4`, and `5×5` canvas snap grids in the program monitor (keeping the center line in odd grids), with a toggleable dashed grid overlay whose state is remembered.
+- Support multi-selecting canvas objects with `Shift`+click or `Ctrl/Cmd`+click and add an alignment toolbar for left, horizontal center, right, top, vertical middle, and bottom alignment (2+ objects) plus equal horizontal and vertical spacing (3+ objects).
+- Add drag-to-replace on the timeline: drop media from the library or another timeline clip onto an existing clip to choose replace from start, replace from end, or ripple replace at full length, with an option to keep existing transforms, transitions, and effects.
+- Add **Layer Mask** to the Effects tab and Clip Properties. Upper-track video, image, and shape clips mask lower tracks using Alpha, Alpha invert, Luminosity, or Luminosity invert modes, working with position, scale, rotation, and morph animations in both preview and MP4 exports.
+
 ## [0.15.0] - 2026-11-29
 
 - Saving a project now copies the video, images, and audio it uses into the project folder's `media` subfolder and records relative paths. Move the folder or copy it to another computer (including between Windows and macOS) and it still opens. Projects from earlier versions collect their media the next time you save.

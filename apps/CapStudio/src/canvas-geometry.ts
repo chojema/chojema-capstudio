@@ -89,8 +89,21 @@ export function poseBox(pose: Pose, box: Bounds): Bounds {
   return { left: Math.min(...xs), top: Math.min(...ys), right: Math.max(...xs), bottom: Math.max(...ys) };
 }
 
-// Edges, centre line and the centre of the work area along one axis of size `size`.
-export const snapLines = (size: number) => [-size / 2, 0, size / 2];
+export const SNAP_GRID_OPTIONS = [2, 3, 4, 5] as const;
+export type SnapGrid = (typeof SNAP_GRID_OPTIONS)[number];
+
+// Edges, equal grid divisions and always the centre (0) along one axis of size `size`.
+export function snapLines(size: number, divisions: SnapGrid = 2): number[] {
+  const lines: number[] = [];
+  for (let i = 0; i <= divisions; i++) {
+    lines.push(i * 2 === divisions ? 0 : -size / 2 + (size * i) / divisions);
+  }
+  if (divisions % 2 === 1) {
+    lines.push(0);
+    lines.sort((a, b) => a - b);
+  }
+  return lines;
+}
 
 /** Closest (target - value) within `threshold`, or undefined. */
 export function snapOffset(values: number[], targets: number[], threshold: number) {
@@ -100,6 +113,65 @@ export function snapOffset(values: number[], targets: number[], threshold: numbe
     if (Math.abs(offset) <= threshold && (!best || Math.abs(offset) < Math.abs(best.offset))) best = { offset, target };
   }
   return best;
+}
+
+export type AlignAction =
+  | "left"
+  | "center"
+  | "right"
+  | "top"
+  | "middle"
+  | "bottom"
+  | "distribute-h"
+  | "distribute-v";
+
+export type AlignBox = { id: string; box: Bounds };
+
+/** Returns per-item canvas delta (dx, dy) to align or evenly space `items`. */
+export function computeAlignDeltas(items: AlignBox[], action: AlignAction): Map<string, Point> {
+  const deltas = new Map<string, Point>();
+  if (items.length < 2) return deltas;
+  if (action === "distribute-h" || action === "distribute-v") {
+    if (items.length < 3) return deltas;
+    const horizontal = action === "distribute-h";
+    const startKey = horizontal ? "left" : "top";
+    const endKey = horizontal ? "right" : "bottom";
+    const ordered = [...items].sort((a, b) => {
+      const ca = (a.box[startKey] + a.box[endKey]) / 2;
+      const cb = (b.box[startKey] + b.box[endKey]) / 2;
+      return ca - cb || a.box[startKey] - b.box[startKey];
+    });
+    const firstStart = ordered[0].box[startKey];
+    const lastEnd = ordered[ordered.length - 1].box[endKey];
+    const totalSize = ordered.reduce((sum, item) => sum + (item.box[endKey] - item.box[startKey]), 0);
+    const gap = (lastEnd - firstStart - totalSize) / (ordered.length - 1);
+    let cursor = firstStart;
+    for (const item of ordered) {
+      const size = item.box[endKey] - item.box[startKey];
+      const delta = cursor - item.box[startKey];
+      deltas.set(item.id, horizontal ? { x: delta, y: 0 } : { x: 0, y: delta });
+      cursor += size + gap;
+    }
+    return deltas;
+  }
+  const minLeft = Math.min(...items.map((item) => item.box.left));
+  const maxRight = Math.max(...items.map((item) => item.box.right));
+  const midX = (minLeft + maxRight) / 2;
+  const minTop = Math.min(...items.map((item) => item.box.top));
+  const maxBottom = Math.max(...items.map((item) => item.box.bottom));
+  const midY = (minTop + maxBottom) / 2;
+  for (const { id, box } of items) {
+    let x = 0;
+    let y = 0;
+    if (action === "left") x = minLeft - box.left;
+    else if (action === "center") x = midX - (box.left + box.right) / 2;
+    else if (action === "right") x = maxRight - box.right;
+    else if (action === "top") y = minTop - box.top;
+    else if (action === "middle") y = midY - (box.top + box.bottom) / 2;
+    else if (action === "bottom") y = maxBottom - box.bottom;
+    deltas.set(id, { x, y });
+  }
+  return deltas;
 }
 
 export function angleAt(pose: Pose, point: Point) {

@@ -2,14 +2,14 @@ import { getVersion } from "@tauri-apps/api/app";
 import { Channel, convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { currentLang, defineMessages, setupLanguage } from "../../../shared/i18n/i18n";
-import { FPS, LIMIT, MAX_KEYFRAMES, MAX_SCALE, MAX_TRANSITION, DEFAULT_MORPH, audioFade, cleanAudioEffects, clipAudio, clipKind, clipOpacity, curveValue, cropSides, cutTransitionSplit, defaultClipVolume, duration, emptyCrop, getTrackMode, morphOffset, morphPose, morphSpan, motionAxes, motionTime, fadeFrames, fadeKeys, isStill, newProject, outputSizes, placement, splitClip, timecode, trackModes, validClip, withKeyframe, withMorphKey, transitionKinds } from "./project";
-import type { AudioEffectKind, Transition, TransitionKind, Clip, CropSide, CursorFx, Kind, Media, MorphPose, Project, TrackMode, Transform } from "./project";
+import { FPS, LIMIT, MAX_KEYFRAMES, MAX_SCALE, MAX_TRANSITION, DEFAULT_MORPH, audioFade, cleanAudioEffects, clipAudio, clipKind, clipOpacity, curveValue, cropSides, cutTransitionSplit, defaultClipVolume, duration, emptyCrop, getTrackMode, maskModes, morphOffset, morphPose, morphSpan, motionAxes, motionTime, fadeFrames, fadeKeys, isStill, newProject, outputSizes, placement, replaceClipInTimeline, splitClip, timecode, trackModes, validClip, withKeyframe, withMorphKey, transitionKinds } from "./project";
+import type { AudioEffectKind, MaskMode, ReplaceMode, Transition, TransitionKind, Clip, CropSide, CursorFx, Kind, Media, MorphPose, Project, TrackMode, Transform } from "./project";
 import { MAX_SPEED, MIN_SPEED, clipSpeed, cursorSample, regionRect, sourceSpan, speedable, trimClip, zoomKeys, zoomView } from "./project";
 import { drawGraphic, graphicWidth, graphicHeight } from "./graphics";
 import type { Graphic, GraphicKind, TextAlignment } from "./graphics";
 import { isRegionKind, isTextKind } from "./graphics";
-import { angleAt, canvasPoint, contains, cropBounds, cssTransform, fullBounds, intersect, limitedPose, normalizeRotation, objectAlpha, poseBox, resizeFactor, scalePose, setCrop, snapLines, snapOffset, sourcePoint } from "./canvas-geometry";
-import type { Bounds, Point, Pose } from "./canvas-geometry";
+import { SNAP_GRID_OPTIONS, angleAt, canvasPoint, computeAlignDeltas, contains, cropBounds, cssTransform, fullBounds, intersect, limitedPose, normalizeRotation, objectAlpha, poseBox, resizeFactor, scalePose, setCrop, snapLines, snapOffset, sourcePoint } from "./canvas-geometry";
+import type { AlignAction, Bounds, Point, Pose, SnapGrid } from "./canvas-geometry";
 import { clearWaveformCache, drawTimelineWaveforms, setWaveformVolume, timelineWaveform } from "./waveform";
 
 const messages = defineMessages({
@@ -43,7 +43,7 @@ const messages = defineMessages({
     jumpKeyframe: "키프레임으로 이동", setKeyframe: "키프레임 저장", resetMotion: "초기화", moveHeadIntoClip: "재생 헤드를 클립 안으로 옮기세요.",
     keyframeLimit: "이 클립에 키프레임을 더 추가할 수 없습니다.", keyframeSaved: "키프레임을 저장했습니다.",
     transitions: "화면 전환", shapeSettings: "도형 설정", defaultText: "텍스트", transitionSettings: "전환 설정", transitionOutSettings: "종료 전환 설정", removeTransition: "전환 제거", secondsShort: "초", resizeTimeline: "작업 영역과 타임라인 높이 조절", shapesHelp: "도형을 타임라인이나 화면으로 끌어 놓거나 눌러서 재생 헤드 위치에 넣으세요. 설정은 오른쪽 패널에서 바꿉니다.", transitionsHelp: "전환을 맞닿은 두 클립 사이로 끌거나, 단일 클립의 앞부분 또는 뒷부분에 놓으세요. 클립을 선택한 뒤 눌러도 적용됩니다.", transitionKind: "전환 효과", transitionNone: "없음", transitionLength: "전환 길이(초)", transitionHint: "전환은 맞닿은 두 클립 사이나 단일 클립의 앞·뒤쪽에 놓으세요.", transitionApplied: "{name} 전환을 적용했습니다({length}). 길이는 전환 표시를 눌러 오른쪽 패널에서 바꿀 수 있습니다.", transition_fade: "페이드", transition_fadeblack: "검은 화면 페이드", transition_wipeleft: "닦아내기", transition_slideleft: "밀어내기", transition_circleopen: "원형", transition_dissolve: "디졸브", transition_zoomin: "확대",
-    tabEffects: "효과", effectsHelp: "효과를 타임라인의 클립으로 끌어 놓으세요. 클립을 선택한 뒤 눌러도 적용됩니다.", audioFadeIn: "오디오 페이드 인", audioFadeOut: "오디오 페이드 아웃", denoise: "잡음 제거", audioFadeInSeconds: "오디오 페이드 인(초)", audioFadeOutSeconds: "오디오 페이드 아웃(초)", effectNeedsAudio: "오디오가 있는 클립에만 적용할 수 있습니다.", effectApplied: "효과를 적용했습니다.", effectHint: "효과를 클립으로 끌어 놓거나 클립을 먼저 선택하세요.", denoiseExport: "잡음 제거는 MP4 내보내기에 적용됩니다.", clipHead: "클립 처음으로", clipTail: "클립 끝으로",
+    tabEffects: "효과", effectsHelp: "효과를 타임라인의 클립으로 끌어 놓으세요. 클립을 선택한 뒤 눌러도 적용됩니다.", audioFadeIn: "오디오 페이드 인", audioFadeOut: "오디오 페이드 아웃", denoise: "잡음 제거", audioFadeInSeconds: "오디오 페이드 인(초)", audioFadeOutSeconds: "오디오 페이드 아웃(초)", effectNeedsAudio: "오디오가 있는 클립에만 적용할 수 있습니다.", effectNeedsVisual: "영상, 이미지 또는 도형 클립에 적용하세요.", effectApplied: "효과를 적용했습니다.", effectHint: "효과를 클립으로 끌어 놓거나 클립을 먼저 선택하세요.", denoiseExport: "잡음 제거는 MP4 내보내기에 적용됩니다.", layerMask: "레이어 마스크", maskMode: "마스크 방식", maskNone: "사용 안 함", maskAlpha: "알파", maskAlphaInvert: "알파 반전", maskLuminosity: "밝기", maskLuminosityInvert: "밝기 반전", layerMaskHelp: "이 클립을 마스크로 사용해 아래 트랙을 가려 보이게 합니다. 위치·크기·회전·모핑 애니메이션과 함께 쓸 수 있습니다.", clipHead: "클립 처음으로", clipTail: "클립 끝으로",
     morph: "모핑", morphHint: "모핑을 영상, 이미지 또는 도형 클립 위에 놓으세요.", morphLength: "모핑 길이(초)",
     morphPoint: "변형 지점", removeMorph: "모핑 제거", removeMorphPoint: "변형 지점 제거",
     camtasiaMorph: "모핑은 CapStudio 프로젝트와 MP4에 적용됩니다.",
@@ -54,12 +54,13 @@ const messages = defineMessages({
     resetTransform: "변형 초기화", transformReset: "위치, 크기, 회전과 자르기를 초기화했습니다.",
     saveFrame: "현재 프레임을 PNG로 저장", frameSaved: "PNG를 저장했습니다.", frameLocation: "프로젝트를 먼저 저장하면 같은 폴더에 PNG를 저장합니다.", frameOutside: "재생 헤드를 타임라인의 편집 구간으로 옮기세요.",
     detachAudio: "영상과 오디오 분리", detachedAudio: "오디오를 아래 트랙에 분리했습니다.",
-    appAbout: "앱 정보", githubRepo: "GitHub 저장소", zoomFit: "타임라인 전체 보기", canvasZoomIn: "캔버스 확대", canvasZoomOut: "캔버스 축소", canvasZoomFit: "캔버스를 화면에 맞춤(Ctrl/Cmd+휠로 확대·축소)", panMode: "화면 이동", panModeHelp: "켜면 끌어서 캔버스 화면 전체를 옮겨 봅니다. 개체는 움직이지 않습니다. 가운데 버튼으로 끌어도 옮길 수 있습니다.", zoomOut: "타임라인 축소", zoomIn: "타임라인 확대",
+    appAbout: "앱 정보", githubRepo: "GitHub 저장소", zoomFit: "타임라인 전체 보기", canvasZoomIn: "캔버스 확대", canvasZoomOut: "캔버스 축소", canvasZoomFit: "캔버스를 화면에 맞춤(Ctrl/Cmd+휠로 확대·축소)", canvasGridToggle: "캔버스 점선 격자 표시", canvasGridSize: "캔버스 스냅 격자(정중앙 항상 유지)", alignToolbar: "선택 개체 정렬", alignObjLeft: "왼쪽 맞춤", alignObjCenter: "가운데 맞춤(가로)", alignObjRight: "오른쪽 맞춤", alignObjTop: "위쪽 맞춤", alignObjMiddle: "중간 맞춤(세로)", alignObjBottom: "아래쪽 맞춤", distributeH: "수평 간격 같게(3개 이상)", distributeV: "수직 간격 같게(3개 이상)", panMode: "화면 이동", panModeHelp: "켜면 끌어서 캔버스 화면 전체를 옮겨 봅니다. 개체는 움직이지 않습니다. 가운데 버튼으로 끌어도 옮길 수 있습니다.", zoomOut: "타임라인 축소", zoomIn: "타임라인 확대",
     zoom: "확대", first: "처음으로", back: "이전 프레임", play: "재생", pause: "일시 정지", forward: "다음 프레임", last: "끝으로",
     hideTrack: "끄기", showTrack: "켜기", addToTimeline: "타임라인에 추가",
     trackTitle: "트랙 이름", trackState: "트랙 상태", trackActive: "활성", trackMuteAudio: "오디오 끔", trackMuteVideo: "오디오만", trackOff: "비활성",
     trackActions: "트랙 메뉴", trackMoveUp: "위로 이동", trackMoveDown: "아래로 이동", trackDuplicate: "트랙 복사", trackDelete: "트랙 삭제", trackCopySuffix: "복사",
     copyClip: "클립 복사", cutClip: "클립 오려두기", pasteClip: "클립 붙여넣기", clipCopied: "클립을 복사했습니다.", clipCut: "클립을 오려두었습니다.", clipPasted: "클립을 붙여넣었습니다.", clipsSelected: "클립 {count}개를 선택했습니다.",
+    replaceClipTitle: "클립 대체 방식", replaceFromStart: "처음 위치 기준 대체", replaceFromStartDesc: "기존 시작 위치와 길이에 맞춰 앞부분부터 채웁니다.", replaceFromEnd: "마지막 위치 기준 대체", replaceFromEndDesc: "기존 끝 위치에 맞춰 뒷부분부터 채웁니다.", replaceRipple: "새 클립 길이 그대로 대체", replaceRippleDesc: "새 길이를 반영하고 뒤쪽 클립을 자동으로 밀거나 당깁니다.", replaceKeepEffects: "기존 변형·전환·효과 유지", clipReplaced: "클립을 대체했습니다.",
     ready: "준비", importing: "미디어를 분석하는 중…", saved: "프로젝트 저장 완료", exporting: "MP4를 렌더링하는 중…",
     exportChoosePath: "저장 위치를 선택하세요.", exportPass: "{attempt}회차 렌더링 중", exportVerifying: "파일 크기를 확인하는 중…", exportWriting: "파일을 저장하는 중…", exportBelowTarget: "이 영상은 지정한 크기보다 작은 용량으로 저장됐습니다.",
     exported: "내보내기 완료", exportTitle: "MP4 내보내기", exportResolution: "해상도", exportOriginal: "원본", exportFps: "초당 프레임 수", exportQuality: "화질", qualityHigh: "높음", qualityMedium: "보통", qualityLow: "낮음", exportAudio: "음질(AAC)", exportLimit: "최대 파일 크기 지정", exportSize: "최대 크기(MB)", exportLimitHelp: "해상도를 유지하고 지정 용량 안에서 가능한 한 가깝게 인코딩합니다. 필요한 경우 초당 프레임 수와 음질을 조정합니다.", exportGpu: "GPU 가속 사용", exportGpuChecking: "GPU 가속 사용(확인 중)", exportGpuNone: "GPU 가속 사용(사용 가능한 GPU 인코더 없음)", exportAdjusted: "크기에 맞추려고 {fps} fps, 음질 {audio} kbps로 조정했습니다.", exportFallback: "지정 용량에 맞추기 위해 CPU로 다시 인코딩했습니다.", invalid: "다른 클립과 겹치거나 원본 범위를 벗어났습니다.", opened: "프로젝트를 열었습니다.",
@@ -115,7 +116,7 @@ const messages = defineMessages({
     jumpKeyframe: "Go to keyframe", setKeyframe: "Save keyframe", resetMotion: "Reset", moveHeadIntoClip: "Move the playhead into the clip.",
     keyframeLimit: "This clip has reached the keyframe limit.", keyframeSaved: "Keyframe saved.",
     transitions: "Transitions", shapeSettings: "Shape settings", defaultText: "Text", transitionSettings: "Transition settings", transitionOutSettings: "Ending transition settings", removeTransition: "Remove transition", secondsShort: "s", resizeTimeline: "Resize workspace and timeline", shapesHelp: "Drag a shape onto the timeline or the canvas, or press it to add it at the playhead. Change it in the right panel.", transitionsHelp: "Drag a transition across two touching clips, or onto the front or back of a single clip. You can also select a clip and click a transition.", transitionKind: "Transition", transitionNone: "None", transitionLength: "Transition length (s)", transitionHint: "Drop a transition across two touching clips or on the front or back of a clip.", transitionApplied: "{name} transition applied ({length}). Select the transition marker to change it in the right panel.", transition_fade: "Fade", transition_fadeblack: "Fade through black", transition_wipeleft: "Wipe", transition_slideleft: "Push", transition_circleopen: "Circle", transition_dissolve: "Dissolve", transition_zoomin: "Zoom",
-    tabEffects: "Effects", effectsHelp: "Drag an effect onto a timeline clip, or select a clip and press the effect.", audioFadeIn: "Audio fade in", audioFadeOut: "Audio fade out", denoise: "Noise reduction", audioFadeInSeconds: "Audio fade in (s)", audioFadeOutSeconds: "Audio fade out (s)", effectNeedsAudio: "This effect needs a clip with audio.", effectApplied: "Effect applied.", effectHint: "Drag the effect onto a clip, or select a clip first.", denoiseExport: "Noise reduction is applied to MP4 exports.", clipHead: "Go to clip start", clipTail: "Go to clip end",
+    tabEffects: "Effects", effectsHelp: "Drag an effect onto a timeline clip, or select a clip and press the effect.", audioFadeIn: "Audio fade in", audioFadeOut: "Audio fade out", denoise: "Noise reduction", audioFadeInSeconds: "Audio fade in (s)", audioFadeOutSeconds: "Audio fade out (s)", effectNeedsAudio: "This effect needs a clip with audio.", effectNeedsVisual: "Apply this to a video, image, or shape clip.", effectApplied: "Effect applied.", effectHint: "Drag the effect onto a clip, or select a clip first.", denoiseExport: "Noise reduction is applied to MP4 exports.", layerMask: "Layer Mask", maskMode: "Mask mode", maskNone: "Off", maskAlpha: "Alpha", maskAlphaInvert: "Alpha invert", maskLuminosity: "Luminosity", maskLuminosityInvert: "Luminosity invert", layerMaskHelp: "Uses this clip as a mask for lower tracks. Works with position, scale, rotation, and morph animations.", clipHead: "Go to clip start", clipTail: "Go to clip end",
     morph: "Morph", morphHint: "Drop Morph on a video, image, or shape clip.", morphLength: "Morph duration (s)",
     morphPoint: "Morph point", removeMorph: "Remove morph", removeMorphPoint: "Remove point",
     camtasiaMorph: "Morph is applied to CapStudio projects and MP4 exports.",
@@ -126,12 +127,13 @@ const messages = defineMessages({
     resetTransform: "Reset Transform", transformReset: "Position, scale, rotation, and crop reset.",
     saveFrame: "Save Current Frame as PNG", frameSaved: "PNG saved.", frameLocation: "Save the project first to place the PNG in its folder.", frameOutside: "Move the playhead inside the edited timeline.",
     detachAudio: "Separate video and audio", detachedAudio: "Audio moved to a separate track below the video.",
-    appAbout: "About", githubRepo: "GitHub repository", zoomFit: "Fit timeline", canvasZoomIn: "Zoom in canvas", canvasZoomOut: "Zoom out canvas", canvasZoomFit: "Fit canvas to view (Ctrl/Cmd+wheel to zoom)", panMode: "Pan", panModeHelp: "When on, dragging moves the whole canvas view instead of objects. You can also drag with the middle button.", zoomOut: "Zoom out", zoomIn: "Zoom in",
+    appAbout: "About", githubRepo: "GitHub repository", zoomFit: "Fit timeline", canvasZoomIn: "Zoom in canvas", canvasZoomOut: "Zoom out canvas", canvasZoomFit: "Fit canvas to view (Ctrl/Cmd+wheel to zoom)", canvasGridToggle: "Show canvas dashed grid", canvasGridSize: "Canvas snap grid (center line always kept)", alignToolbar: "Align selected objects", alignObjLeft: "Align left", alignObjCenter: "Align horizontal center", alignObjRight: "Align right", alignObjTop: "Align top", alignObjMiddle: "Align vertical middle", alignObjBottom: "Align bottom", distributeH: "Distribute horizontally (3+ objects)", distributeV: "Distribute vertically (3+ objects)", panMode: "Pan", panModeHelp: "When on, dragging moves the whole canvas view instead of objects. You can also drag with the middle button.", zoomOut: "Zoom out", zoomIn: "Zoom in",
     zoom: "Zoom", first: "Go to start", back: "Previous frame", play: "Play", pause: "Pause", forward: "Next frame", last: "Go to end",
     hideTrack: "Disable", showTrack: "Enable", addToTimeline: "Add to timeline",
     trackTitle: "Track name", trackState: "Track state", trackActive: "Active", trackMuteAudio: "Mute audio", trackMuteVideo: "Audio only", trackOff: "Off",
     trackActions: "Track actions", trackMoveUp: "Move up", trackMoveDown: "Move down", trackDuplicate: "Duplicate track", trackDelete: "Delete track", trackCopySuffix: "copy",
     copyClip: "Copy clip", cutClip: "Cut clip", pasteClip: "Paste clip", clipCopied: "Clip copied.", clipCut: "Clip cut.", clipPasted: "Clip pasted.", clipsSelected: "{count} clips selected.",
+    replaceClipTitle: "Replace clip", replaceFromStart: "Replace from start", replaceFromStartDesc: "Match start and duration from the head of the new clip.", replaceFromEnd: "Replace from end", replaceFromEndDesc: "Align the end of the new clip to the existing end.", replaceRipple: "Ripple replace (full length)", replaceRippleDesc: "Use the full new duration and shift later clips on the track.", replaceKeepEffects: "Keep transform, transitions, and effects", clipReplaced: "Clip replaced.",
     ready: "Ready", importing: "Analyzing media…", saved: "Project saved", exporting: "Rendering MP4…",
     exportChoosePath: "Choose where to save the file.", exportPass: "Rendering pass {attempt}", exportVerifying: "Checking file size…", exportWriting: "Saving the file…", exportBelowTarget: "This video was saved below the requested size.",
     exported: "Export complete", exportTitle: "Export MP4", exportResolution: "Resolution", exportOriginal: "original", exportFps: "Frame rate", exportQuality: "Quality", qualityHigh: "High", qualityMedium: "Medium", qualityLow: "Low", exportAudio: "Audio (AAC)", exportLimit: "Limit file size", exportSize: "Maximum size (MB)", exportLimitHelp: "Targets the largest feasible file within the limit at the selected resolution. The frame rate and audio bitrate may be adjusted.", exportGpu: "Use GPU acceleration", exportGpuChecking: "Use GPU acceleration (checking)", exportGpuNone: "Use GPU acceleration (no GPU encoder available)", exportAdjusted: "Adjusted to {fps} fps and {audio} kbps audio to fit the size.", exportFallback: "The CPU re-encoded the video to fit the size target.", invalid: "The clip overlaps another clip or exceeds its source bounds.", opened: "Project opened.",
@@ -220,7 +222,7 @@ const past: Project[] = [];
 const future: Project[] = [];
 type ClipDrag = { type: "clip"; clip: Clip; offset: number; preview?: HTMLElement; group?: Clip[]; previews?: HTMLElement[] };
 type TrimDrag = { type: "trim"; clip: Clip; side: "start" | "end" };
-type EffectKind = AudioEffectKind | "cursorHighlight" | "cursorClick";
+type EffectKind = AudioEffectKind | "cursorHighlight" | "cursorClick" | "layerMask";
 type Drag = { type: "media"; media: Media } | { type: "group"; id: string } | { type: "effect"; effect: EffectKind } | { type: "morph" } | { type: "transition"; kind: TransitionKind } | { type: "shape"; kind: GraphicKind } | ClipDrag | TrimDrag;
 let drag: (Drag & { source: HTMLElement; pointer: number; x: number; y: number; active: boolean }) | undefined;
 let suppressDragClick = false;
@@ -1008,6 +1010,7 @@ function renderTimeline() {
       const media = findMedia(clip.mediaId);
       const block = element("button", "clip");
       block.dataset.clip = clip.id;
+      block.toggleAttribute("data-masked", Boolean(clip.mask));
       const kind = media ? clipKind(clip, media) : "video";
       block.dataset.kind = kind;
       block.style.left = clip.start * scale / FPS + "px";
@@ -1279,6 +1282,9 @@ function renderInspector() {
   input("clip-in").disabled = isStill(media.kind);
   el("clip-speed-field").hidden = !speedable(media);
   input("clip-speed").value = String(clipSpeed(clip));
+  const maskable = visualClip(clip) && !(media.graphic && isRegionKind(media.graphic.kind));
+  el("clip-mask").hidden = !maskable;
+  select("clip-mask-mode").value = clip.mask ?? "";
   el("clip-cursor-fx").hidden = media.kind !== "cursor";
   input("cursor-highlight").checked = Boolean(clip.cursorFx?.highlight);
   input("cursor-click").checked = Boolean(clip.cursorFx?.click);
@@ -1320,9 +1326,22 @@ function updateControls() {
   button("zoom-out").setAttribute("aria-label", t("zoomOut"));
   button("zoom-in").title = t("zoomIn");
   button("zoom-in").setAttribute("aria-label", t("zoomIn"));
-  for (const [id, key] of [["canvas-zoom-out", "canvasZoomOut"], ["canvas-zoom-in", "canvasZoomIn"], ["canvas-zoom-fit", "canvasZoomFit"], ["canvas-pan", "panModeHelp"]] as const) {
+  for (const [id, key] of [["canvas-zoom-out", "canvasZoomOut"], ["canvas-zoom-in", "canvasZoomIn"], ["canvas-zoom-fit", "canvasZoomFit"], ["canvas-grid-toggle", "canvasGridToggle"], ["canvas-pan", "panModeHelp"]] as const) {
     button(id).title = t(key);
     button(id).setAttribute("aria-label", t(key));
+  }
+  select("canvas-grid-size").title = t("canvasGridSize");
+  select("canvas-grid-size").setAttribute("aria-label", t("canvasGridSize"));
+  el("canvas-align").setAttribute("aria-label", t("alignToolbar"));
+  const alignLabels: Record<AlignAction, keyof typeof messages.ko> = {
+    left: "alignObjLeft", center: "alignObjCenter", right: "alignObjRight",
+    top: "alignObjTop", middle: "alignObjMiddle", bottom: "alignObjBottom",
+    "distribute-h": "distributeH", "distribute-v": "distributeV",
+  };
+  for (const btn of el("canvas-align").querySelectorAll<HTMLButtonElement>("button[data-align]")) {
+    const label = t(alignLabels[btn.dataset.align as AlignAction]);
+    btn.title = label;
+    btn.setAttribute("aria-label", label);
   }
   el("editor-split").title = t("resizeTimeline");
   el("editor-split").setAttribute("aria-label", t("resizeTimeline"));
@@ -1498,9 +1517,11 @@ document.addEventListener("pointermove", (event) => {
   if (drag.type === "media" || drag.type === "group") {
     if (!drag.active && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 5) return;
     drag.active = true;
-    highlightDrop(target);
+    const replaceClip = drag.type === "media" && !drag.media.missing ? replaceTargetClip(event.clientX, event.clientY) : undefined;
+    highlightReplaceTarget(replaceClip?.id);
+    highlightDrop(replaceClip ? undefined : target);
     const span = drag.type === "media" ? drag.media.frames : 1;
-    showTimelineSnap(target ? dropPosition(target, event.clientX, event.altKey, span).snap : undefined);
+    showTimelineSnap(target && !replaceClip ? dropPosition(target, event.clientX, event.altKey, span).snap : undefined);
     return;
   }
   if (drag.type === "effect" || drag.type === "morph") {
@@ -1537,6 +1558,7 @@ document.addEventListener("pointermove", (event) => {
   if (!target) {
     drag.preview?.remove();
     drag.source.classList.remove("drag-source");
+    highlightReplaceTarget();
     showTimelineSnap();
     return;
   }
@@ -1577,9 +1599,12 @@ document.addEventListener("pointermove", (event) => {
     drag.preview.classList.add("drag-preview");
   }
   const media = findMedia(next.mediaId);
+  const replaceClip = replaceTargetClip(event.clientX, event.clientY, drag.clip.id);
+  highlightReplaceTarget(replaceClip?.id);
   drag.source.classList.add("drag-source");
   drag.preview.style.left = next.start * scale / FPS + "px";
-  drag.preview.toggleAttribute("data-invalid", !media || !validClip(next, media, project.clips));
+  drag.preview.toggleAttribute("data-replace", Boolean(replaceClip));
+  drag.preview.toggleAttribute("data-invalid", !replaceClip && (!media || !validClip(next, media, project.clips)));
   if (drag.preview.parentElement !== rows[next.track]) rows[next.track].append(drag.preview);
 });
 document.addEventListener("pointerup", (event) => {
@@ -1620,7 +1645,14 @@ document.addEventListener("pointerup", (event) => {
   const hit = dropTarget(event.clientX, event.clientY);
   if (!hit || hit.closest(".library")) return;
   if (item.type === "media") {
-    if (!item.media.missing && !addMedia([item.media], dropPosition(hit, event.clientX, event.altKey, item.media.frames), false)) status(t("invalid"), true);
+    if (!item.media.missing) {
+      const replaceClip = replaceTargetClip(event.clientX, event.clientY);
+      if (replaceClip) {
+        openReplaceMenu({ targetId: replaceClip.id, media: item.media }, event.clientX, event.clientY);
+        return;
+      }
+      if (!addMedia([item.media], dropPosition(hit, event.clientX, event.altKey, item.media.frames), false)) status(t("invalid"), true);
+    }
   } else if (item.type === "group") {
     if (!addMedia(groupMembers(item.id), dropPosition(hit, event.clientX, event.altKey))) status(t("invalid"), true);
   } else if (item.group) {
@@ -1630,6 +1662,14 @@ document.addEventListener("pointerup", (event) => {
     for (const clip of moved) Object.assign(project.clips.find((entry) => entry.id === clip.id)!, { start: clip.start, track: clip.track });
     afterEdit();
   } else {
+    const replaceClip = replaceTargetClip(event.clientX, event.clientY, item.clip.id);
+    if (replaceClip) {
+      const media = findMedia(item.clip.mediaId);
+      if (media && !media.missing) {
+        openReplaceMenu({ targetId: replaceClip.id, media, clip: item.clip }, event.clientX, event.clientY);
+        return;
+      }
+    }
     const { start, track } = clipDrop(item, hit, event.clientX, event.altKey);
     selection = item.clip.id;
     editClip({ start, track });
@@ -1651,6 +1691,14 @@ function highlightEffectTarget(target?: HTMLElement) {
 // Default fades last one second, shortened to fit the clip.
 function applyEffect(clip: Clip, effect: EffectKind) {
   const media = findMedia(clip.mediaId);
+  if (effect === "layerMask") {
+    if (!visualClip(clip) || (media?.graphic && isRegionKind(media.graphic.kind))) { status(t("effectNeedsVisual"), true); return; }
+    selection = clip.id;
+    editClip({ mask: clip.mask ?? "alpha" });
+    render();
+    status(t("effectApplied"));
+    return;
+  }
   if (effect === "cursorHighlight" || effect === "cursorClick") {
     if (media?.kind !== "cursor") { status(t("effectNeedsCursor"), true); return; }
     setCursorFx(clip, effect === "cursorHighlight" ? { highlight: true } : { click: true });
@@ -1781,9 +1829,83 @@ function cancelDrag() {
   drag = undefined;
   highlightDrop();
   highlightEffectTarget();
+  highlightReplaceTarget();
   showTransitionMarker();
   showTimelineSnap();
 }
+
+type PendingReplace = { targetId: string; media: Media; clip?: Clip };
+let pendingReplace: PendingReplace | undefined;
+
+function replaceTargetClip(x: number, y: number, excludeId?: string): Clip | undefined {
+  for (const node of document.elementsFromPoint(x, y)) {
+    if (!(node instanceof HTMLElement)) continue;
+    if (node.closest("dialog")) return;
+    if (node.classList.contains("drag-preview")) continue;
+    const block = node.closest<HTMLElement>(".track .clip[data-clip]");
+    if (!block) continue;
+    const id = block.dataset.clip;
+    if (!id || id === excludeId) continue;
+    return project.clips.find((clip) => clip.id === id);
+  }
+}
+
+function highlightReplaceTarget(clipId?: string) {
+  document.querySelectorAll(".clip.replace-target").forEach((node) => node.classList.remove("replace-target"));
+  if (clipId) document.querySelector<HTMLElement>(`.track .clip[data-clip="${clipId}"]`)?.classList.add("replace-target");
+}
+
+function closeReplaceMenu() {
+  if (!pendingReplace) return;
+  pendingReplace = undefined;
+  el("replace-menu").hidden = true;
+  highlightReplaceTarget();
+}
+
+function openReplaceMenu(pending: PendingReplace, x: number, y: number) {
+  closeReplaceMenu();
+  pendingReplace = pending;
+  highlightReplaceTarget(pending.targetId);
+  const menu = el("replace-menu");
+  menu.hidden = false;
+  const left = clamp(x + 8, 8, Math.max(8, window.innerWidth - menu.offsetWidth - 8));
+  const top = clamp(y + 8, 8, Math.max(8, window.innerHeight - menu.offsetHeight - 8));
+  menu.style.left = left + "px";
+  menu.style.top = top + "px";
+  menu.querySelector<HTMLButtonElement>("button[data-replace-mode]")?.focus();
+}
+
+function applyReplace(mode: ReplaceMode) {
+  const pending = pendingReplace;
+  closeReplaceMenu();
+  if (!pending || busy) return;
+  const keepEffects = input("replace-keep-fx").checked;
+  const result = replaceClipInTimeline(project.clips, pending.targetId, { media: pending.media, clip: pending.clip }, mode, keepEffects);
+  if (!result) { status(t("invalid"), true); return; }
+  remember();
+  if (!findMedia(pending.media.id)) project.media.push(pending.media);
+  project.clips = result.clips;
+  multi = new Set([result.replacedId]);
+  selection = result.replacedId;
+  afterEdit();
+  showProgram();
+  status(t("clipReplaced"));
+}
+
+el("replace-menu").addEventListener("pointerdown", (event) => event.stopPropagation());
+for (const btn of el("replace-menu").querySelectorAll<HTMLButtonElement>("button[data-replace-mode]")) {
+  btn.onclick = () => applyReplace(btn.dataset.replaceMode as ReplaceMode);
+}
+document.addEventListener("pointerdown", (event) => {
+  if (pendingReplace && !(event.target as HTMLElement).closest("#replace-menu")) closeReplaceMenu();
+});
+document.addEventListener("keydown", (event) => {
+  if (!pendingReplace) return;
+  if (event.key === "Escape") { event.preventDefault(); closeReplaceMenu(); return; }
+  if (event.key === "1") { event.preventDefault(); applyReplace("start"); return; }
+  if (event.key === "2") { event.preventDefault(); applyReplace("end"); return; }
+  if (event.key === "3") { event.preventDefault(); applyReplace("ripple"); return; }
+});
 window.addEventListener("blur", cancelDrag);
 document.addEventListener("pointercancel", (event) => {
   if (event.pointerId === drag?.pointer) cancelDrag();
@@ -1893,6 +2015,10 @@ function monitorPoint(event: PointerEvent): Point {
 }
 
 function selectedCanvasItem() { return canvasItems.find((item) => item?.clip.id === selection); }
+function selectedCanvasItems() {
+  const ids = selectedIds();
+  return canvasItems.filter((item): item is CanvasItem => Boolean(item && ids.has(item.clip.id)));
+}
 
 function canvasBounds(item: CanvasItem): Bounds {
   return intersect(cropBounds(item.crop), objectAlpha(item.image)?.bounds ?? fullBounds);
@@ -1911,6 +2037,14 @@ function hitCanvas(point: Point) {
 
 function refreshCanvasSelection() {
   const item = !playing && !sourcePreview ? selectedCanvasItem() : undefined;
+  const selectedItems = !playing && !sourcePreview ? selectedCanvasItems() : [];
+  const alignBar = el("canvas-align");
+  alignBar.hidden = selectedItems.length < 2;
+  for (const btn of alignBar.querySelectorAll<HTMLButtonElement>("button[data-align]")) {
+    const action = btn.dataset.align as AlignAction;
+    btn.disabled = busy || ((action === "distribute-h" || action === "distribute-v") && selectedItems.length < 3);
+  }
+  const subframes = el("canvas-subframes");
   const frame = el("canvas-frame");
   const rotate = el("canvas-rotate");
   const crop = button("canvas-crop");
@@ -1923,13 +2057,29 @@ function refreshCanvasSelection() {
   const cropping = Boolean(item && cropMode === item.clip.id);
   crop.setAttribute("aria-pressed", String(cropping));
   frame.hidden = rotate.hidden = true;
+  const [width, height] = canvasSize();
+  const position = (point: Point) => ({ left: 50 + 100 * point.x / width + "%", top: 50 + 100 * point.y / height + "%" });
+  const extraFrames: HTMLElement[] = [];
+  for (const other of selectedItems) {
+    if (other.clip.id === item?.clip.id) continue;
+    const otherBox = canvasBounds(other);
+    if (otherBox.right <= otherBox.left || otherBox.bottom <= otherBox.top) continue;
+    const otherCenter = canvasPoint(other.pose, { x: (otherBox.left + otherBox.right) / 2, y: (otherBox.top + otherBox.bottom) / 2 });
+    const node = document.createElement("div");
+    node.className = "canvas-subframe";
+    Object.assign(node.style, position(otherCenter), {
+      width: 100 * (otherBox.right - otherBox.left) * other.pose.width * other.pose.sx / width + "%",
+      height: 100 * (otherBox.bottom - otherBox.top) * other.pose.height * other.pose.sy / height + "%",
+      transform: cssTransform(other.pose),
+    });
+    extraFrames.push(node);
+  }
+  subframes.replaceChildren(...extraFrames);
   if (!item) return;
   const { pose } = item;
   const box = canvasBounds(item);
   if (box.right <= box.left || box.bottom <= box.top) return;
-  const [width, height] = canvasSize();
   const center = canvasPoint(pose, { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 });
-  const position = (point: Point) => ({ left: 50 + 100 * point.x / width + "%", top: 50 + 100 * point.y / height + "%" });
   Object.assign(frame.style, position(center), {
     width: 100 * (box.right - box.left) * pose.width * pose.sx / width + "%",
     height: 100 * (box.bottom - box.top) * pose.height * pose.sy / height + "%",
@@ -2000,8 +2150,10 @@ function changeCanvas(drag: NonNullable<typeof canvasDrag>, point: Point, snap: 
   if (grip === "move") {
     if (threshold > 0) {
       const box = poseBox({ ...pose, x: pose.x + delta.x, y: pose.y + delta.y }, bounds);
-      const sx = snapOffset(boxValues(box, "x"), snapLines(width), threshold);
-      const sy = snapOffset(boxValues(box, "y"), snapLines(height), threshold);
+      const tx = Math.min(threshold, width / (snapGrid * 2) * .45);
+      const ty = Math.min(threshold, height / (snapGrid * 2) * .45);
+      const sx = snapOffset(boxValues(box, "x"), snapLines(width, snapGrid), tx);
+      const sy = snapOffset(boxValues(box, "y"), snapLines(height, snapGrid), ty);
       delta.x += sx?.offset ?? 0;
       delta.y += sy?.offset ?? 0;
       showSnapGuides(sx?.target, sy?.target);
@@ -2039,7 +2191,9 @@ function changeCanvas(drag: NonNullable<typeof canvasDrag>, point: Point, snap: 
       const a = anchor[axis];
       for (const v of boxValues(start, axis)) {
         if (Math.abs(v - a) < 1e-6) continue;
-        const hit = snapOffset([a + (v - a) * factor], snapLines(axis === "x" ? width : height), threshold);
+        const axisSize = axis === "x" ? width : height;
+        const axisThreshold = Math.min(threshold, axisSize / (snapGrid * 2) * .45);
+        const hit = snapOffset([a + (v - a) * factor], snapLines(axisSize, snapGrid), axisThreshold);
         if (!hit) continue;
         const next = (hit.target - a) / (v - a);
         if (next > 0 && (!best || Math.abs(hit.offset) < best.distance)) best = { distance: Math.abs(hit.offset), factor: next };
@@ -2049,7 +2203,7 @@ function changeCanvas(drag: NonNullable<typeof canvasDrag>, point: Point, snap: 
       factor = best.factor;
       // Show every line the scaled box now touches; one factor can align both axes at once.
       const box = poseBox({ ...pose, ...scalePose(pose, anchor, factor) }, bounds);
-      const on = (axis: "x" | "y", size: number) => snapOffset(boxValues(box, axis), snapLines(size), .5)?.target;
+      const on = (axis: "x" | "y", size: number) => snapOffset(boxValues(box, axis), snapLines(size, snapGrid), .5)?.target;
       showSnapGuides(on("x", width), on("y", height));
     }
   }
@@ -2253,6 +2407,113 @@ function applyZoom(frame: number | undefined) {
     ? `translate(${-view.x / canvas[0] * view.z * 100}%, ${-view.y / canvas[1] * view.z * 100}%) scale(${view.z})` : "";
 }
 
+const maskCompCanvas = document.createElement("canvas");
+const maskLayerCanvas = document.createElement("canvas");
+
+function drawTrackToCanvas(
+  ctx: CanvasRenderingContext2D,
+  track: number,
+  frame: number,
+  outW: number,
+  outH: number,
+  canvasW: number,
+  canvasH: number,
+) {
+  const item = canvasItems[track];
+  if (!item) return;
+  const media = findMedia(item.clip.mediaId);
+  if (!media || media.missing) return;
+  if (media.graphic && isRegionKind(media.graphic.kind)) return;
+  const { video, image } = layers[track];
+  const node = !video.hidden ? video : !image.hidden ? image : undefined;
+  if (!node) return;
+  if (node === video && video.readyState < 2) return;
+  if (node === image && (!image.complete || !image.naturalWidth)) return;
+  const opacity = clipOpacity(item.clip, frame);
+  if (opacity <= 0) return;
+  const scaleX = outW / canvasW;
+  const scaleY = outH / canvasH;
+  const { pose, crop } = item;
+  const drawW = pose.width * pose.sx * scaleX;
+  const drawH = pose.height * pose.sy * scaleY;
+  const cx = (canvasW / 2 + pose.x) * scaleX;
+  const cy = (canvasH / 2 + pose.y) * scaleY;
+  ctx.save();
+  ctx.globalAlpha = opacity;
+  ctx.translate(cx, cy);
+  if (pose.rotation) ctx.rotate(pose.rotation * Math.PI / 180);
+  if (crop) {
+    const cl = crop.left / 10_000 * drawW;
+    const ct = crop.top / 10_000 * drawH;
+    const cr = crop.right / 10_000 * drawW;
+    const cb = crop.bottom / 10_000 * drawH;
+    ctx.beginPath();
+    ctx.rect(-drawW / 2 + cl, -drawH / 2 + ct, Math.max(0, drawW - cl - cr), Math.max(0, drawH - ct - cb));
+    ctx.clip();
+  }
+  ctx.drawImage(node, -drawW / 2, -drawH / 2, drawW, drawH);
+  ctx.restore();
+}
+
+function renderMaskedPreview(frame: number, hasSource: boolean) {
+  const stage = el("stage");
+  const out = el("mask-stage") as HTMLCanvasElement;
+  const hasMask = !hasSource && canvasItems.some((item) => Boolean(item?.clip.mask));
+  stage.toggleAttribute("data-masked", hasMask);
+  out.hidden = !hasMask;
+  if (!hasMask) return;
+  const [canvasW, canvasH] = canvasSize();
+  const maxW = 960;
+  const ratio = Math.min(1, maxW / Math.max(1, canvasW));
+  const outW = Math.max(2, Math.round(canvasW * ratio));
+  const outH = Math.max(2, Math.round(canvasH * ratio));
+  if (out.width !== outW || out.height !== outH) {
+    out.width = maskCompCanvas.width = maskLayerCanvas.width = outW;
+    out.height = maskCompCanvas.height = maskLayerCanvas.height = outH;
+  }
+  const compCtx = maskCompCanvas.getContext("2d");
+  const maskCtx = maskLayerCanvas.getContext("2d", { willReadFrequently: true });
+  const outCtx = out.getContext("2d");
+  if (!compCtx || !maskCtx || !outCtx) return;
+  compCtx.clearRect(0, 0, outW, outH);
+  for (let track = layers.length - 1; track >= 0; track--) {
+    const item = canvasItems[track];
+    if (!item) continue;
+    const mode = item.clip.mask;
+    if (!mode) {
+      drawTrackToCanvas(compCtx, track, frame, outW, outH, canvasW, canvasH);
+      continue;
+    }
+    maskCtx.clearRect(0, 0, outW, outH);
+    drawTrackToCanvas(maskCtx, track, frame, outW, outH, canvasW, canvasH);
+    if (mode === "alpha" || mode === "alphaInvert") {
+      compCtx.save();
+      compCtx.globalCompositeOperation = mode === "alpha" ? "destination-in" : "destination-out";
+      compCtx.drawImage(maskLayerCanvas, 0, 0);
+      compCtx.restore();
+    } else {
+      const img = maskCtx.getImageData(0, 0, outW, outH);
+      const data = img.data;
+      const invert = mode === "luminosityInvert";
+      for (let i = 0; i < data.length; i += 4) {
+        const a = data[i + 3] / 255;
+        const luma = Math.round((0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]) * a);
+        data[i] = data[i + 1] = data[i + 2] = 255;
+        data[i + 3] = invert ? 255 - luma : luma;
+      }
+      maskCtx.putImageData(img, 0, 0);
+      compCtx.save();
+      compCtx.globalCompositeOperation = "destination-in";
+      compCtx.drawImage(maskLayerCanvas, 0, 0);
+      compCtx.restore();
+    }
+  }
+  outCtx.fillStyle = "#08090c";
+  outCtx.fillRect(0, 0, outW, outH);
+  outCtx.drawImage(maskCompCanvas, 0, 0);
+  out.style.transform = stage.style.transform;
+}
+
 function updateViewer(force: boolean) {
   const end = shownDuration();
   const p = currentHead();
@@ -2281,6 +2542,7 @@ function updateViewer(force: boolean) {
     styleTransition(track, source || !showVideo ? undefined : clip, frame, force);
   }
   applyZoom(source ? undefined : frame);
+  renderMaskedPreview(frame, Boolean(source));
   refreshCanvasSelection();
   el("viewer-empty").hidden = visible || Boolean(end && !source);
   el("time").textContent = timecode(p);
@@ -3227,6 +3489,11 @@ for (const [id, key] of [["clip-start", "start"], ["clip-in", "sourceIn"], ["cli
     editClip({ [key]: Math.round(input(id).valueAsNumber * FPS) });
   };
 }
+select("clip-mask-mode").onchange = () => {
+  const value = select("clip-mask-mode").value;
+  const mask = (maskModes as readonly string[]).includes(value) ? (value as MaskMode) : undefined;
+  editClip({ mask });
+};
 input("clip-speed").onchange = () => {
   const clip = selectedClip();
   const media = findMedia(clip?.mediaId);
@@ -3690,6 +3957,50 @@ viewer.addEventListener("wheel", (event) => {
     setCanvasPan(panX - event.deltaX * unit, panY - event.deltaY * unit);
   }
 }, { passive: false });
+// Canvas snap grid (2×2..5×5, always keeping center line) and dashed overlay.
+const SNAP_GRID_KEY = "capstudio.snapGrid";
+const SHOW_GRID_KEY = "capstudio.showGrid";
+function parseSnapGrid(raw: string | null): SnapGrid {
+  const n = Number(raw);
+  return (SNAP_GRID_OPTIONS as readonly number[]).includes(n) ? (n as SnapGrid) : 2;
+}
+let snapGrid: SnapGrid = parseSnapGrid(localStorage.getItem(SNAP_GRID_KEY));
+let showGrid = localStorage.getItem(SHOW_GRID_KEY) !== "false";
+function renderCanvasGrid() {
+  const grid = el("canvas-grid");
+  grid.hidden = !showGrid;
+  button("canvas-grid-toggle").setAttribute("aria-pressed", String(showGrid));
+  select("canvas-grid-size").value = String(snapGrid);
+  if (!showGrid) { grid.replaceChildren(); return; }
+  const lines = snapLines(100, snapGrid).filter((value) => Math.abs(value) < 49.9);
+  const nodes: HTMLElement[] = [];
+  for (const axis of ["x", "y"] as const) {
+    for (const value of lines) {
+      const line = document.createElement("span");
+      line.className = `canvas-grid-line ${axis}`;
+      if (value === 0) line.setAttribute("data-center", "");
+      line.style[axis === "x" ? "left" : "top"] = `${50 + value}%`;
+      nodes.push(line);
+    }
+  }
+  grid.replaceChildren(...nodes);
+}
+button("canvas-grid-toggle").onclick = () => {
+  showGrid = !showGrid;
+  localStorage.setItem(SHOW_GRID_KEY, String(showGrid));
+  renderCanvasGrid();
+};
+select("canvas-grid-size").onchange = () => {
+  snapGrid = parseSnapGrid(select("canvas-grid-size").value);
+  localStorage.setItem(SNAP_GRID_KEY, String(snapGrid));
+  if (!showGrid) {
+    showGrid = true;
+    localStorage.setItem(SHOW_GRID_KEY, "true");
+  }
+  renderCanvasGrid();
+};
+renderCanvasGrid();
+
 // Moving objects and moving the view are separate: the left button pans only in pan mode; the middle button always pans.
 let panMode = false;
 button("canvas-pan").onclick = () => {
@@ -3715,18 +4026,61 @@ viewer.addEventListener("pointerdown", (event) => {
   viewer.addEventListener("pointerup", end);
   viewer.addEventListener("pointercancel", end);
 });
+function alignSelectedCanvasItems(action: AlignAction) {
+  if (busy || playing || sourcePreview) return;
+  const items = selectedCanvasItems();
+  if (items.length < 2) return;
+  if ((action === "distribute-h" || action === "distribute-v") && items.length < 3) return;
+  const deltas = computeAlignDeltas(
+    items.map((item) => ({ id: item.clip.id, box: poseBox(item.pose, canvasBounds(item)) })),
+    action,
+  );
+  const updates: { clip: Clip; next: Clip }[] = [];
+  for (const item of items) {
+    const delta = deltas.get(item.clip.id);
+    if (!delta || (Math.abs(delta.x) < 1e-6 && Math.abs(delta.y) < 1e-6)) continue;
+    const change = canvasTransform(item, {
+      x: clamp(item.pose.x + delta.x, -16_384, 16_384),
+      y: clamp(item.pose.y + delta.y, -16_384, 16_384),
+    });
+    if (!change) continue;
+    const next = { ...item.clip, ...change };
+    if (JSON.stringify(item.clip) !== JSON.stringify(next)) updates.push({ clip: item.clip, next });
+  }
+  if (!updates.length) return;
+  remember();
+  for (const { clip, next } of updates) Object.assign(clip, next);
+  afterEdit();
+  status(t("ready"));
+}
+
+el("canvas-align").addEventListener("pointerdown", (event) => event.stopPropagation());
+for (const btn of el("canvas-align").querySelectorAll<HTMLButtonElement>("button[data-align]")) {
+  btn.onclick = () => alignSelectedCanvasItems(btn.dataset.align as AlignAction);
+}
+
 screen.onpointerdown = (event) => {
   if (event.button !== 0 || !event.isPrimary || busy || sourcePreview || canvasDrag || panMode) return;
   const grip = (event.target as HTMLElement).dataset.canvasHandle as CanvasGrip | undefined;
   const point = monitorPoint(event);
   const item = grip ? selectedCanvasItem() : hitCanvas(point);
+  const toggle = !grip && (event.shiftKey || event.metaKey || event.ctrlKey);
   if (!item) {
-    if (selection) { selection = undefined; render(); }
+    if (!toggle && (selection || multi.size)) { multi = new Set(); selection = undefined; render(); }
     return;
   }
   event.preventDefault();
   stop();
-  if (selection !== item.clip.id) {
+  if (toggle) {
+    const ids = selectedIds();
+    if (ids.has(item.clip.id)) ids.delete(item.clip.id);
+    else ids.add(item.clip.id);
+    cropMode = undefined;
+    selectClips(ids, ids.has(item.clip.id) ? item.clip.id : selection === item.clip.id ? undefined : selection);
+    return;
+  }
+  if (selection !== item.clip.id || multi.size > 1) {
+    multi = new Set([item.clip.id]);
     selection = item.clip.id;
     cropMode = undefined;
     renderTimeline();
