@@ -383,7 +383,8 @@ dialog .record-error { color: #ff9aa2; white-space: pre-line; }
 .property-group label.stacked { display: grid; gap: 4px; }
 #graphic-text { width: 100%; resize: vertical; font: inherit; color: inherit; background: #282b34; border: 1px solid #414451; border-radius: 5px; padding: 6px; }
 #graphic-color { width: 48%; height: 28px; padding: 0 2px; }
-#transition-props #clip-transition-kind { text-align: left; }
+#transition-props #clip-transition-kind, #transition-props #clip-transition-option { text-align: left; }
+.transition-group { margin: 12px 10px -2px; font-size: 11px; font-weight: 600; color: #a9a3bd; }
 .clip-transition-badge[data-selected] { outline: 2px solid #fff; outline-offset: -2px; }
 .clip-morph { position: absolute; bottom: 3px; height: 17px; z-index: 3; color: #ffdc86; cursor: pointer; }
 .clip-morph::before { content: ""; position: absolute; inset: 7px 0 auto 0; border-top: 2px solid currentColor; }

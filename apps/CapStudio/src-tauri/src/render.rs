@@ -1,5 +1,8 @@
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use serde::{Deserialize, Serialize};
+
+use crate::transitions;
+pub use crate::transitions::Transition;
 use std::{
     path::{Path, PathBuf},
     process::{Command, Output},
@@ -568,25 +571,6 @@ impl Morph {
     }
 }
 
-#[derive(Clone, Copy, Deserialize, Serialize)]
-pub struct Transition {
-    pub kind: TransitionKind,
-    pub frames: u32,
-}
-
-/// Names match FFmpeg xfade transitions available since FFmpeg 4.3.
-#[derive(Clone, Copy, Deserialize, Serialize, PartialEq, Debug)]
-#[serde(rename_all = "lowercase")]
-pub enum TransitionKind {
-    Fade,
-    Fadeblack,
-    Wipeleft,
-    Slideleft,
-    Circleopen,
-    Dissolve,
-    Zoomin,
-}
-
 fn cut_transition_split(frames: u32, prior_len: u32, clip_len: u32) -> (u32, u32) {
     let mut before = (frames / 2).min(prior_len);
     let after = (frames - before).min(clip_len);
@@ -594,20 +578,6 @@ fn cut_transition_split(frames: u32, prior_len: u32, clip_len: u32) -> (u32, u32
         before = (frames - after).min(prior_len);
     }
     (before, after)
-}
-
-impl TransitionKind {
-    fn xfade(self) -> &'static str {
-        match self {
-            Self::Fade => "fade",
-            Self::Fadeblack => "fadeblack",
-            Self::Wipeleft => "wipeleft",
-            Self::Slideleft => "slideleft",
-            Self::Circleopen => "circleopen",
-            Self::Dissolve => "dissolve",
-            Self::Zoomin => "zoomin",
-        }
-    }
 }
 
 #[derive(Clone, Copy, Default, Deserialize, Serialize)]
@@ -1604,7 +1574,6 @@ fn compose(binary: &Path, project: &Project, output: &Path, mode: OutputMode<'_>
             };
             if let Some(transition) = in_transition {
                 let total = before + after;
-                let span = seconds(total);
                 let after_span = seconds(after);
                 let tpad = if before > 0 {
                     format!(",tpad=start_mode=clone:start={before}")
@@ -1655,13 +1624,12 @@ fn compose(binary: &Path, project: &Project, output: &Path, mode: OutputMode<'_>
                         "{}[hc{index}];[hc{index}][hv{index}]overlay=x='{hx}':y='{hy}':eof_action=pass:repeatlast=0,setpts=PTS-STARTPTS{tpad_out},trim=end_frame={total}[ta{index}]",
                         canvas(&p_len, prior.start + skip_prior)
                     ));
-                } else {
-                    filters.push(format!("{},trim=end_frame={total}[ta{index}]", canvas(&span, 0)));
                 }
-                filters.push(format!(
-                    "[ta{index}][tb{index}]xfade=transition={}:duration={span}:offset=0,setpts=PTS+round({trans_start}/({FPS}*TB))[tx{index}]",
-                    transition.kind.xfade()
+                let outgoing = cut_split.map(|_| format!("ta{index}"));
+                filters.extend(transitions::filters(
+                    &transition, outgoing.as_deref(), Some(&format!("tb{index}")), &format!("tf{index}"), total, width, height,
                 ));
+                filters.push(format!("[tf{index}]setpts=PTS+round({trans_start}/({FPS}*TB))[tx{index}]"));
                 filters.push(format!("[{video}][tx{index}]overlay=0:0:eof_action=pass:repeatlast=0[vt{index}]"));
                 video = format!("vt{index}");
             }
@@ -1680,11 +1648,10 @@ fn compose(binary: &Path, project: &Project, output: &Path, mode: OutputMode<'_>
                     seconds(out_start),
                     canvas(&out_span, out_start)
                 ));
-                filters.push(format!("{},trim=end_frame={out_frames}[ob{index}]", canvas(&out_span, 0)));
-                filters.push(format!(
-                    "[oa{index}][ob{index}]xfade=transition={}:duration={out_span}:offset=0,setpts=PTS+round({out_start}/({FPS}*TB))[ox{index}]",
-                    transition.kind.xfade()
+                filters.extend(transitions::filters(
+                    &transition, Some(&format!("oa{index}")), None, &format!("of{index}"), out_frames, width, height,
                 ));
+                filters.push(format!("[of{index}]setpts=PTS+round({out_start}/({FPS}*TB))[ox{index}]"));
                 filters.push(format!("[{video}][ox{index}]overlay=0:0:eof_action=pass:repeatlast=0[vx{index}]"));
                 video = format!("vx{index}");
             }
@@ -2320,8 +2287,58 @@ transition_out: None,
         render(&ffmpeg, &project, &output).unwrap();
         assert!(sample(&output, "0.25", 640)[2] < 180 && sample(&output, "1.0", 640)[2] > 200 && sample(&output, "1.8", 640)[2] < 180);
         let mut invalid = project.clone();
-        invalid.clips[0].transition = Some(Transition { kind: TransitionKind::Fade, frames: 61 });
+        invalid.clips[0].transition = Some(Transition { kind: "fade", option: None, frames: 61 });
         assert!(invalid.validate().is_err());
+    }
+
+    #[test]
+    fn ffmpeg_renders_every_transition_choice() {
+        let Some(engine) = std::env::var_os("CAPSTUDIO_TEST_FFMPEG_DIR").map(PathBuf::from) else {
+            return;
+        };
+        let ffmpeg = engine.join(format!("ffmpeg{}", std::env::consts::EXE_SUFFIX));
+        let folder = tempfile::tempdir().unwrap();
+        // Optional folder for mid-transition frames to inspect by eye.
+        let sheet = std::env::var_os("CAPSTUDIO_TEST_TRANSITION_FRAMES").map(PathBuf::from);
+        for color in ["red", "blue", "lime"] {
+            checked(command(&ffmpeg).args([
+                "-v", "error", "-f", "lavfi", "-i", &format!("color={color}:s=320x180:r=30:d=2"), "-pix_fmt", "yuv420p",
+            ]).arg(folder.path().join(format!("{color}.mp4"))).output()).unwrap();
+        }
+        let media = |id: &str| serde_json::json!({
+            "id": id, "name": id, "path": folder.path().join(format!("{id}.mp4")), "kind": "video",
+            "frames": 60, "audio": false, "width": 320, "height": 180
+        });
+        let sample = |output: &Path, at: &str| {
+            checked(command(&ffmpeg).args(["-v", "error", "-ss", at, "-i"]).arg(output).args([
+                "-frames:v", "1", "-vf", "format=rgb24,crop=1:1:640:360", "-f", "rawvideo", "-pix_fmt", "rgb24", "pipe:1",
+            ]).output()).unwrap().stdout
+        };
+        for transition in crate::transitions::every_choice() {
+            let name = format!("{}-{}", transition.kind, transition.option.unwrap_or("default"));
+            let value = serde_json::to_value(transition).unwrap();
+            let project: Project = serde_json::from_value(serde_json::json!({
+                "version": 1, "title": "Transition", "size": "720", "muted": [false, false],
+                "media": [media("red"), media("blue"), media("lime")],
+                "clips": [
+                    {"id": "a", "mediaId": "red", "track": 0, "start": 0, "sourceIn": 0, "length": 60, "volume": 100},
+                    {"id": "b", "mediaId": "blue", "track": 0, "start": 60, "sourceIn": 0, "length": 60, "volume": 100, "transition": value},
+                    {"id": "c", "mediaId": "lime", "track": 1, "start": 120, "sourceIn": 0, "length": 60, "volume": 100,
+                     "transition": value, "transitionOut": value}
+                ]
+            })).unwrap();
+            project.validate().unwrap();
+            let output = folder.path().join(format!("{name}.mp4"));
+            render(&ffmpeg, &project, &output).unwrap_or_else(|error| panic!("{name}: {error}"));
+            let (red, blue, lime) = (sample(&output, "1.0"), sample(&output, "3.0"), sample(&output, "5.0"));
+            assert!(red[0] > 200 && red[2] < 60, "{name} before {red:?}");
+            assert!(blue[2] > 200 && blue[0] < 60, "{name} after {blue:?}");
+            assert!(lime[1] > 200 && lime[0] < 60, "{name} lone clip {lime:?}");
+            if let Some(sheet) = &sheet {
+                checked(command(&ffmpeg).args(["-v", "error", "-y", "-ss", "2.0", "-i"]).arg(&output)
+                    .args(["-frames:v", "1", "-vf", "scale=320:180"]).arg(sheet.join(format!("{name}.png"))).output()).unwrap();
+            }
+        }
     }
 
     #[test]

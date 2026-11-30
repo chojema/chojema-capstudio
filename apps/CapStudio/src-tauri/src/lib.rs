@@ -8,6 +8,7 @@ mod subtitles;
 mod recording;
 mod recording_archive;
 mod render;
+mod transitions;
 mod trec_cursor;
 
 use recording::Target;

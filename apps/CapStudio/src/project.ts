@@ -1,4 +1,5 @@
 import type { Graphic } from "./graphics";
+import { validTransitionChoice } from "./transitions";
 
 export const FPS = 30;
 export const LIMIT = 24 * 60 * 60 * FPS;
@@ -156,9 +157,10 @@ export const clipAudio = (clip: Clip, media: Media) => media.audio && clip.strea
 export const defaultClipVolume = (media: Media) => media.audio ? 50 : 100;
 
 /** Transition into a clip (or across a connected cut), and optional outgoing transition on a clip's end. */
-export const transitionKinds = ["fade", "fadeblack", "wipeleft", "slideleft", "circleopen", "dissolve", "zoomin"] as const;
-export type TransitionKind = typeof transitionKinds[number];
-export type Transition = { kind: TransitionKind; frames: number };
+export { transitionKinds } from "./transitions";
+export type TransitionKind = string;
+/** `option` is omitted for the kind's first (default) option. */
+export type Transition = { kind: TransitionKind; frames: number; option?: string };
 export const MAX_TRANSITION = 5 * FPS;
 
 export function cutTransitionSplit(frames: number, priorLength: number, clipLength: number) {
@@ -232,7 +234,7 @@ export function timecode(frames: number): string {
 
 export function validClip(clip: Clip, media: Media, clips: Clip[]): boolean {
   const visual = clipKind(clip, media) !== "audio" && media.kind !== "cursor";
-  const validTransition = (value: Transition | undefined) => !value || (transitionKinds.includes(value.kind) &&
+  const validTransition = (value: Transition | undefined) => !value || (validTransitionChoice(value.kind, value.option) &&
     Number.isInteger(value.frames) && value.frames >= 1 && value.frames <= Math.min(clip.length, MAX_TRANSITION) && visual);
   return Number.isInteger(clip.track) && clip.track >= 0 &&
     [clip.start, clip.sourceIn, clip.length, clip.volume].every(Number.isInteger) &&

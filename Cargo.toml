@@ -3,7 +3,7 @@ resolver = "3"
 members = ["apps/*/src-tauri", "shared/CapStudioCore"]
 
 [workspace.package]
-version = "0.16.3"
+version = "0.17.0"
 edition = "2024"
 license = "MIT"
 

@@ -74,15 +74,7 @@
           <div id="pane-transitions" class="side-pane" role="tabpanel" aria-labelledby="tab-transitions" hidden>
             <header class="panel-head"><h2 data-i18n="transitions"></h2></header>
             <p class="pane-help" data-i18n="transitionsHelp"></p>
-            <div class="effect-grid">
-              <button type="button" class="effect-tile" data-transition="fade"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="12" height="10" rx="1"/><rect x="9" y="9" width="12" height="10" rx="1" opacity=".55"/></svg><span data-i18n="transition_fade"></span></button>
-              <button type="button" class="effect-tile" data-transition="fadeblack"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="7" height="10" rx="1"/><rect x="9" y="7" width="6" height="10" fill="currentColor"/><rect x="15" y="7" width="7" height="10" rx="1"/></svg><span data-i18n="transition_fadeblack"></span></button>
-              <button type="button" class="effect-tile" data-transition="wipeleft"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="1"/><path d="M12 6v12M16 12h-6m2-2-2 2 2 2"/></svg><span data-i18n="transition_wipeleft"></span></button>
-              <button type="button" class="effect-tile" data-transition="slideleft"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="6" width="10" height="12" rx="1"/><rect x="13" y="6" width="10" height="12" rx="1"/><path d="M16 12h-5m2-2-2 2 2 2"/></svg><span data-i18n="transition_slideleft"></span></button>
-              <button type="button" class="effect-tile" data-transition="circleopen"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1"/><circle cx="12" cy="12" r="4"/></svg><span data-i18n="transition_circleopen"></span></button>
-              <button type="button" class="effect-tile" data-transition="dissolve"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="1"/><path d="M7 9h1m3 0h1m3 0h1M9 12h1m3 0h1m3 0h1M7 15h1m3 0h1m3 0h1"/></svg><span data-i18n="transition_dissolve"></span></button>
-              <button type="button" class="effect-tile" data-transition="zoomin"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1"/><rect x="8" y="9" width="8" height="6" rx="1"/><path d="M5 7l3 2m11-2-3 2M5 17l3-2m11 2-3-2"/></svg><span data-i18n="transition_zoomin"></span></button>
-            </div>
+            <div id="transition-tiles"></div>
             <section class="property-group" id="clip-transition" hidden>
               <label><span data-i18n="fadeIn"></span><input id="clip-fadeIn" type="number" min="0" step="any" /></label>
               <label><span data-i18n="fadeOut"></span><input id="clip-fadeOut" type="number" min="0" step="any" /></label>
@@ -193,6 +185,7 @@
               <h3 data-i18n="transitionSettings"></h3>
               <output id="transition-between" class="clip-name"></output>
               <label><span data-i18n="transitionKind"></span><select id="clip-transition-kind"></select></label>
+              <label><span data-i18n="transitionOption"></span><select id="clip-transition-option"></select></label>
               <label><span data-i18n="transitionLength"></span><input id="clip-transition-length" type="number" min="0.033" step="any" /></label>
               <button id="transition-remove" class="quiet" type="button" data-i18n="removeTransition"></button>
             </section>

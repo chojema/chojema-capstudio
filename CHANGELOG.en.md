@@ -4,6 +4,12 @@
 
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [0.17.0] - 2026-12-01
+
+- Expand clip transitions from 7 to 48. The 41 new kinds, such as Split, Reveal, Random Bars, Cover, Uncover, Checkerboard, Blinds, Clock, Ripple, Honeycomb, Glitter, Cube, Doors, Flip, and Ferris Wheel, are grouped as Subtle, Exciting, and Dynamic content in the Transitions tab. Random picks one transition when applied.
+- Add effect options (direction, shape, and more) to transition settings. Wipe and Push take several directions, Shape offers circle, diamond, plus, in, and out, and Zoom adds out and rotate.
+- The preview and MP4 export share one transition definition. Transitions that split a clip into pieces (Doors, Window, Page Curl, Origami) show only the outlines of the pieces in the preview.
+
 ## [0.16.3] - 2026-11-30
 
 - Import media without waiting for the whole-source waveform. Large or cloud-only files now appear right away, and the waveform is built afterwards for the timeline and audio cards.

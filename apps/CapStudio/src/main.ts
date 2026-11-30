@@ -10,6 +10,7 @@ import type { Graphic, GraphicKind, TextAlignment } from "./graphics";
 import { isRegionKind, isTextKind } from "./graphics";
 import { SNAP_GRID_OPTIONS, angleAt, canvasPoint, computeAlignDeltas, contains, cropBounds, cssTransform, fullBounds, intersect, limitedPose, normalizeRotation, objectAlpha, poseBox, resizeFactor, scalePose, setCrop, snapLines, snapOffset, sourcePoint } from "./canvas-geometry";
 import type { AlignAction, Bounds, Point, Pose, SnapGrid } from "./canvas-geometry";
+import { previewTransition, randomTransition, resetTransitionStyle, transitionCatalog, transitionInfo, transitionOption } from "./transitions";
 import { clearWaveformCache, drawTimelineWaveforms, setWaveformVolume, sourceOverview, timelineWaveform } from "./waveform";
 
 const messages = defineMessages({
@@ -42,7 +43,8 @@ const messages = defineMessages({
     motion: "위치와 애니메이션", motionX: "가로 위치(px)", motionY: "세로 위치(px)", motionWidth: "가로 배율(%)", motionHeight: "세로 배율(%)",
     jumpKeyframe: "키프레임으로 이동", setKeyframe: "키프레임 저장", resetMotion: "초기화", moveHeadIntoClip: "재생 헤드를 클립 안으로 옮기세요.",
     keyframeLimit: "이 클립에 키프레임을 더 추가할 수 없습니다.", keyframeSaved: "키프레임을 저장했습니다.",
-    transitions: "화면 전환", shapeSettings: "도형 설정", defaultText: "텍스트", transitionSettings: "전환 설정", transitionOutSettings: "종료 전환 설정", removeTransition: "전환 제거", secondsShort: "초", resizeTimeline: "작업 영역과 타임라인 높이 조절", shapesHelp: "도형을 타임라인이나 화면으로 끌어 놓거나 눌러서 재생 헤드 위치에 넣으세요. 설정은 오른쪽 패널에서 바꿉니다.", transitionsHelp: "전환을 맞닿은 두 클립 사이로 끌거나, 단일 클립의 앞부분 또는 뒷부분에 놓으세요. 클립을 선택한 뒤 눌러도 적용됩니다.", transitionKind: "전환 효과", transitionNone: "없음", transitionLength: "전환 길이(초)", transitionHint: "전환은 맞닿은 두 클립 사이나 단일 클립의 앞·뒤쪽에 놓으세요.", transitionApplied: "{name} 전환을 적용했습니다({length}). 길이는 전환 표시를 눌러 오른쪽 패널에서 바꿀 수 있습니다.", transition_fade: "페이드", transition_fadeblack: "검은 화면 페이드", transition_wipeleft: "닦아내기", transition_slideleft: "밀어내기", transition_circleopen: "원형", transition_dissolve: "디졸브", transition_zoomin: "확대",
+    transitions: "화면 전환", shapeSettings: "도형 설정", defaultText: "텍스트", transitionSettings: "전환 설정", transitionOutSettings: "종료 전환 설정", removeTransition: "전환 제거", secondsShort: "초", resizeTimeline: "작업 영역과 타임라인 높이 조절", shapesHelp: "도형을 타임라인이나 화면으로 끌어 놓거나 눌러서 재생 헤드 위치에 넣으세요. 설정은 오른쪽 패널에서 바꿉니다.", transitionsHelp: "전환을 맞닿은 두 클립 사이로 끌거나, 단일 클립의 앞부분 또는 뒷부분에 놓으세요. 클립을 선택한 뒤 눌러도 적용됩니다.", transitionKind: "전환 효과", transitionNone: "없음", transitionLength: "전환 길이(초)", transitionHint: "전환은 맞닿은 두 클립 사이나 단일 클립의 앞·뒤쪽에 놓으세요.", transitionApplied: "{name} 전환을 적용했습니다({length}). 길이는 전환 표시를 눌러 오른쪽 패널에서 바꿀 수 있습니다.", transition_fade: "페이드", transition_fadeblack: "검은 화면 페이드", transition_wipeleft: "닦아내기", transition_slideleft: "밀어내기", transition_circleopen: "모양", transition_dissolve: "디졸브", transition_zoomin: "확대",
+    transition_split: "나누기", transition_reveal: "드러내기", transition_cut: "잘라내기", transition_randomBar: "임의 막대", transition_uncover: "걷어내기", transition_cover: "덮기", transition_flash: "섬광", transition_fallOver: "넘어지기", transition_drape: "휘장", transition_curtains: "커튼", transition_wind: "바람", transition_prestige: "프레스티지", transition_fracture: "깨뜨리기", transition_crush: "구기기", transition_peelOff: "벗겨내기", transition_pageCurlDouble: "페이지 넘기기", transition_airplane: "종이비행기", transition_origami: "종이접기", transition_checker: "바둑판", transition_blinds: "블라인드", transition_clock: "시계", transition_ripple: "물결", transition_honeycomb: "벌집", transition_glitter: "반짝이", transition_vortex: "소용돌이", transition_shred: "조각내기", transition_switch: "바꾸기", transition_flip: "뒤집기", transition_gallery: "갤러리", transition_cube: "큐브", transition_doors: "문", transition_box: "상자", transition_comb: "빗살", transition_random: "임의", transition_pan: "이동", transition_ferris: "회전 관람차", transition_conveyor: "컨베이어", transition_rotate: "회전", transition_window: "창", transition_orbit: "궤도", transition_flythrough: "날아 지나가기", transitionOption_l: "왼쪽으로", transitionOption_r: "오른쪽으로", transitionOption_u: "위로", transitionOption_d: "아래로", transitionOption_lu: "왼쪽 위로", transitionOption_ru: "오른쪽 위로", transitionOption_ld: "왼쪽 아래로", transitionOption_rd: "오른쪽 아래로", transitionOption_vertOut: "세로 바깥쪽", transitionOption_vertIn: "세로 안쪽", transitionOption_horzOut: "가로 바깥쪽", transitionOption_horzIn: "가로 안쪽", transitionOption_smoothlyLeft: "부드럽게 왼쪽으로", transitionOption_smoothlyRight: "부드럽게 오른쪽으로", transitionOption_blackLeft: "검은 화면 거쳐 왼쪽으로", transitionOption_blackRight: "검은 화면 거쳐 오른쪽으로", transitionOption_plain: "바로", transitionOption_throughBlack: "검은 화면 거쳐", transitionOption_vert: "세로", transitionOption_horz: "가로", transitionOption_circle: "원", transitionOption_diamond: "마름모", transitionOption_plus: "십자", transitionOption_in: "안으로", transitionOption_out: "밖으로", transitionOption_singleL: "한 장 왼쪽으로", transitionOption_singleR: "한 장 오른쪽으로", transitionOption_clockwise: "시계 방향", transitionOption_counterClockwise: "시계 반대 방향", transitionOption_wedge: "부채꼴", transitionOption_center: "가운데", transitionOption_hexL: "육각형 왼쪽으로", transitionOption_hexR: "육각형 오른쪽으로", transitionOption_hexU: "육각형 위로", transitionOption_hexD: "육각형 아래로", transitionOption_stripsIn: "띠 안으로", transitionOption_stripsOut: "띠 밖으로", transitionOption_particlesIn: "입자 안으로", transitionOption_particlesOut: "입자 밖으로", transitionOption_rotate: "회전", transitionOption_inBounce: "안으로 튕기기", transitionOption_outBounce: "밖으로 튕기기", transitionGroup_subtle: "은은한 효과", transitionGroup_exciting: "화려한 효과", transitionGroup_dynamic: "동적 효과", transitionOption: "효과 옵션",
     tabEffects: "효과", effectsHelp: "효과를 타임라인의 클립으로 끌어 놓으세요. 클립을 선택한 뒤 눌러도 적용됩니다.", audioFadeIn: "오디오 페이드 인", audioFadeOut: "오디오 페이드 아웃", denoise: "잡음 제거", audioFadeInSeconds: "오디오 페이드 인(초)", audioFadeOutSeconds: "오디오 페이드 아웃(초)", effectNeedsAudio: "오디오가 있는 클립에만 적용할 수 있습니다.", effectNeedsVisual: "영상, 이미지 또는 도형 클립에 적용하세요.", effectApplied: "효과를 적용했습니다.", effectHint: "효과를 클립으로 끌어 놓거나 클립을 먼저 선택하세요.", denoiseExport: "잡음 제거는 MP4 내보내기에 적용됩니다.", layerMask: "레이어 마스크", maskMode: "마스크 방식", maskNone: "사용 안 함", maskAlpha: "알파", maskAlphaInvert: "알파 반전", maskLuminosity: "밝기", maskLuminosityInvert: "밝기 반전", layerMaskHelp: "이 클립을 마스크로 사용해 아래 트랙을 가려 보이게 합니다. 위치·크기·회전·모핑 애니메이션과 함께 쓸 수 있습니다.", clipHead: "클립 처음으로", clipTail: "클립 끝으로",
     morph: "모핑", morphHint: "모핑을 영상, 이미지 또는 도형 클립 위에 놓으세요.", morphLength: "모핑 길이(초)",
     morphPoint: "변형 지점", removeMorph: "모핑 제거", removeMorphPoint: "변형 지점 제거",
@@ -115,7 +117,8 @@ const messages = defineMessages({
     motion: "Position and animation", motionX: "Position X (px)", motionY: "Position Y (px)", motionWidth: "Scale X (%)", motionHeight: "Scale Y (%)",
     jumpKeyframe: "Go to keyframe", setKeyframe: "Save keyframe", resetMotion: "Reset", moveHeadIntoClip: "Move the playhead into the clip.",
     keyframeLimit: "This clip has reached the keyframe limit.", keyframeSaved: "Keyframe saved.",
-    transitions: "Transitions", shapeSettings: "Shape settings", defaultText: "Text", transitionSettings: "Transition settings", transitionOutSettings: "Ending transition settings", removeTransition: "Remove transition", secondsShort: "s", resizeTimeline: "Resize workspace and timeline", shapesHelp: "Drag a shape onto the timeline or the canvas, or press it to add it at the playhead. Change it in the right panel.", transitionsHelp: "Drag a transition across two touching clips, or onto the front or back of a single clip. You can also select a clip and click a transition.", transitionKind: "Transition", transitionNone: "None", transitionLength: "Transition length (s)", transitionHint: "Drop a transition across two touching clips or on the front or back of a clip.", transitionApplied: "{name} transition applied ({length}). Select the transition marker to change it in the right panel.", transition_fade: "Fade", transition_fadeblack: "Fade through black", transition_wipeleft: "Wipe", transition_slideleft: "Push", transition_circleopen: "Circle", transition_dissolve: "Dissolve", transition_zoomin: "Zoom",
+    transitions: "Transitions", shapeSettings: "Shape settings", defaultText: "Text", transitionSettings: "Transition settings", transitionOutSettings: "Ending transition settings", removeTransition: "Remove transition", secondsShort: "s", resizeTimeline: "Resize workspace and timeline", shapesHelp: "Drag a shape onto the timeline or the canvas, or press it to add it at the playhead. Change it in the right panel.", transitionsHelp: "Drag a transition across two touching clips, or onto the front or back of a single clip. You can also select a clip and click a transition.", transitionKind: "Transition", transitionNone: "None", transitionLength: "Transition length (s)", transitionHint: "Drop a transition across two touching clips or on the front or back of a clip.", transitionApplied: "{name} transition applied ({length}). Select the transition marker to change it in the right panel.", transition_fade: "Fade", transition_fadeblack: "Fade through black", transition_wipeleft: "Wipe", transition_slideleft: "Push", transition_circleopen: "Shape", transition_dissolve: "Dissolve", transition_zoomin: "Zoom",
+    transition_split: "Split", transition_reveal: "Reveal", transition_cut: "Cut", transition_randomBar: "Random Bars", transition_uncover: "Uncover", transition_cover: "Cover", transition_flash: "Flash", transition_fallOver: "Fall Over", transition_drape: "Drape", transition_curtains: "Curtains", transition_wind: "Wind", transition_prestige: "Prestige", transition_fracture: "Fracture", transition_crush: "Crush", transition_peelOff: "Peel Off", transition_pageCurlDouble: "Page Curl", transition_airplane: "Airplane", transition_origami: "Origami", transition_checker: "Checkerboard", transition_blinds: "Blinds", transition_clock: "Clock", transition_ripple: "Ripple", transition_honeycomb: "Honeycomb", transition_glitter: "Glitter", transition_vortex: "Vortex", transition_shred: "Shred", transition_switch: "Switch", transition_flip: "Flip", transition_gallery: "Gallery", transition_cube: "Cube", transition_doors: "Doors", transition_box: "Box", transition_comb: "Comb", transition_random: "Random", transition_pan: "Pan", transition_ferris: "Ferris Wheel", transition_conveyor: "Conveyor", transition_rotate: "Rotate", transition_window: "Window", transition_orbit: "Orbit", transition_flythrough: "Fly Through", transitionOption_l: "To left", transitionOption_r: "To right", transitionOption_u: "Up", transitionOption_d: "Down", transitionOption_lu: "Up-left", transitionOption_ru: "Up-right", transitionOption_ld: "Down-left", transitionOption_rd: "Down-right", transitionOption_vertOut: "Vertical out", transitionOption_vertIn: "Vertical in", transitionOption_horzOut: "Horizontal out", transitionOption_horzIn: "Horizontal in", transitionOption_smoothlyLeft: "Smoothly left", transitionOption_smoothlyRight: "Smoothly right", transitionOption_blackLeft: "Through black, left", transitionOption_blackRight: "Through black, right", transitionOption_plain: "Instant", transitionOption_throughBlack: "Through black", transitionOption_vert: "Vertical", transitionOption_horz: "Horizontal", transitionOption_circle: "Circle", transitionOption_diamond: "Diamond", transitionOption_plus: "Plus", transitionOption_in: "In", transitionOption_out: "Out", transitionOption_singleL: "Single left", transitionOption_singleR: "Single right", transitionOption_clockwise: "Clockwise", transitionOption_counterClockwise: "Counterclockwise", transitionOption_wedge: "Wedge", transitionOption_center: "Center", transitionOption_hexL: "Hexagons left", transitionOption_hexR: "Hexagons right", transitionOption_hexU: "Hexagons up", transitionOption_hexD: "Hexagons down", transitionOption_stripsIn: "Strips in", transitionOption_stripsOut: "Strips out", transitionOption_particlesIn: "Particles in", transitionOption_particlesOut: "Particles out", transitionOption_rotate: "Rotate", transitionOption_inBounce: "In with bounce", transitionOption_outBounce: "Out with bounce", transitionGroup_subtle: "Subtle", transitionGroup_exciting: "Exciting", transitionGroup_dynamic: "Dynamic content", transitionOption: "Effect option",
     tabEffects: "Effects", effectsHelp: "Drag an effect onto a timeline clip, or select a clip and press the effect.", audioFadeIn: "Audio fade in", audioFadeOut: "Audio fade out", denoise: "Noise reduction", audioFadeInSeconds: "Audio fade in (s)", audioFadeOutSeconds: "Audio fade out (s)", effectNeedsAudio: "This effect needs a clip with audio.", effectNeedsVisual: "Apply this to a video, image, or shape clip.", effectApplied: "Effect applied.", effectHint: "Drag the effect onto a clip, or select a clip first.", denoiseExport: "Noise reduction is applied to MP4 exports.", layerMask: "Layer Mask", maskMode: "Mask mode", maskNone: "Off", maskAlpha: "Alpha", maskAlphaInvert: "Alpha invert", maskLuminosity: "Luminosity", maskLuminosityInvert: "Luminosity invert", layerMaskHelp: "Uses this clip as a mask for lower tracks. Works with position, scale, rotation, and morph animations.", clipHead: "Go to clip start", clipTail: "Go to clip end",
     morph: "Morph", morphHint: "Drop Morph on a video, image, or shape clip.", morphLength: "Morph duration (s)",
     morphPoint: "Morph point", removeMorph: "Remove morph", removeMorphPoint: "Remove point",
@@ -1057,7 +1060,7 @@ function renderTimeline() {
         badge.style.left = startFrame * scale / FPS + "px";
         badge.style.width = Math.max(9, spanFrames * scale / FPS) + "px";
         badge.textContent = spanFrames * scale / FPS >= 28 ? secondsText(spanFrames) : "";
-        badge.title = t(("transition_" + transition.kind) as Key) + " · " + secondsText(spanFrames);
+        badge.title = transitionLabel(transition) + " · " + secondsText(spanFrames);
         badge.toggleAttribute("data-selected", transitionFor?.id === clip.id && transitionFor.edge === edge && selection === clip.id);
         badge.addEventListener("pointerdown", (event) => event.stopPropagation());
         badge.addEventListener("click", (event) => {
@@ -1239,8 +1242,13 @@ function renderInspector() {
       ? (media?.name ?? "") + " → " + t("clipTail")
       : prior ? (findMedia(prior.mediaId)?.name ?? "—") + " → " + (media?.name ?? "") : t("clipHead") + " → " + (media?.name ?? "");
     const kind = select("clip-transition-kind");
-    kind.replaceChildren(...transitionKinds.map((name) => new Option(t(("transition_" + name) as Key), name)));
+    kind.replaceChildren(...transitionKinds.filter((name) => name !== "random").map((name) => new Option(t(("transition_" + name) as Key), name)));
     kind.value = activeTransitionItem.transition.kind;
+    const options = transitionInfo(activeTransitionItem.transition.kind)?.options ?? [];
+    const option = select("clip-transition-option");
+    option.replaceChildren(...options.map((name) => new Option(t(("transitionOption_" + name) as Key), name)));
+    option.value = transitionOption(activeTransitionItem.transition.kind, activeTransitionItem.transition.option) ?? "";
+    option.parentElement!.hidden = !options.length;
     const span = input("clip-transition-length");
     span.max = String(Math.min(clip.length, MAX_TRANSITION) / FPS);
     span.value = String(Number((activeTransitionItem.transition.frames / FPS).toFixed(3)));
@@ -1832,19 +1840,27 @@ function showTransitionMarker(target?: { clip: Clip; row: HTMLElement; edge: Tra
 }
 
 // Recommended lengths (s): quick moves feel slow when long, fades through black need time for the dark beat.
-const transitionSeconds: Record<TransitionKind, number> = { fade: 1, fadeblack: 1.5, wipeleft: 0.8, slideleft: 0.8, circleopen: 1, dissolve: 1, zoomin: 0.8 };
-const recommendedFrames = (kind: TransitionKind, clip: Clip) => Math.min(Math.round(transitionSeconds[kind] * FPS), clip.length, MAX_TRANSITION);
+const recommendedFrames = (kind: TransitionKind, clip: Clip) =>
+  Math.max(1, Math.min(Math.round((transitionInfo(kind)?.seconds ?? 1) * FPS), clip.length, MAX_TRANSITION));
+/** Kind name, followed by the effect option when the kind has several. */
+const transitionLabel = (transition: Transition) => {
+  const option = transitionOption(transition.kind, transition.option);
+  const name = t(("transition_" + transition.kind) as Key);
+  return option && (transitionInfo(transition.kind)?.options.length ?? 0) > 1 ? `${name} (${t(("transitionOption_" + option) as Key)})` : name;
+};
 const secondsText = (frames: number) => Number((frames / FPS).toFixed(2)) + t("secondsShort");
 
-function setTransition(clip: Clip, kind: TransitionKind, edge: TransitionEdge) {
+function setTransition(clip: Clip, chosen: TransitionKind, edge: TransitionEdge) {
+  const { kind, option } = chosen === "random" ? randomTransition() : { kind: chosen, option: undefined };
   const slot: "in" | "out" = edge === "end" ? "out" : "in";
   selection = clip.id;
   transitionFor = { id: clip.id, edge: slot };
   morphSelection = undefined;
   const frames = recommendedFrames(kind, clip);
-  editClip(slot === "out" ? { transitionOut: { kind, frames } } : { transition: { kind, frames } });
+  const transition: Transition = option ? { kind, frames, option } : { kind, frames };
+  editClip(slot === "out" ? { transitionOut: transition } : { transition });
   render();
-  status(t("transitionApplied").replace("{name}", t(("transition_" + kind) as Key)).replace("{length}", secondsText(frames)));
+  status(t("transitionApplied").replace("{name}", transitionLabel(transition)).replace("{length}", secondsText(frames)));
 }
 
 function cancelDrag() {
@@ -2381,39 +2397,24 @@ function showLayer(track: number, media: Media | undefined, position: number, ga
   return visible;
 }
 
-/** Preview approximation of centered cut transitions, standalone incoming transitions, and outgoing end transitions. */
+/** Preview of centered cut transitions, standalone incoming transitions, and outgoing end transitions. */
 function styleTransition(track: number, clip: Clip | undefined, frame: number, force: boolean) {
   const incoming = layers[track].image.parentElement!;
   const hold = holds[track];
   const outgoing = hold.image.parentElement!;
-  for (const node of [incoming, outgoing]) Object.assign(node.style, { transform: "", clipPath: "", filter: "" });
-  const clearHold = () => { if (!outgoing.hidden) { outgoing.hidden = true; clearPlayer(hold.video); } };
-  if (!clip) { clearHold(); return; }
-  const fadeTo = (node: HTMLElement, factor: number) => { node.style.opacity = String(Number(node.style.opacity || 1) * factor); };
-  const applyCross = (kind: TransitionKind, p: number, hasOutgoing: boolean) => {
-    switch (kind) {
-      case "fade": case "dissolve": fadeTo(incoming, p); break;
-      case "fadeblack":
-        if (p < .5) {
-          fadeTo(incoming, 0);
-          if (hasOutgoing) outgoing.style.filter = `brightness(${1 - 2 * p})`;
-        } else {
-          if (hasOutgoing) fadeTo(outgoing, 0);
-          incoming.style.filter = `brightness(${2 * p - 1})`;
-        }
-        break;
-      case "wipeleft": incoming.style.clipPath = `inset(0 0 0 ${(1 - p) * 100}%)`; break;
-      case "slideleft":
-        if (hasOutgoing) outgoing.style.transform = `translateX(${-p * 100}%)`;
-        incoming.style.transform = `translateX(${(1 - p) * 100}%)`;
-        break;
-      case "circleopen": incoming.style.clipPath = `circle(${p * 71}% at 50% 50%)`; break;
-      case "zoomin":
-        if (hasOutgoing) { outgoing.style.transform = `scale(${1 + p})`; fadeTo(outgoing, 1 - p); }
-        fadeTo(incoming, p);
-        break;
+  resetTransitionStyle(incoming);
+  resetTransitionStyle(outgoing);
+  // Some effects draw the outgoing clip above the incoming one; the hold layer normally sits below.
+  const order = (outgoingOnTop: boolean) => {
+    if (outgoingOnTop !== (incoming.nextElementSibling === outgoing)) {
+      if (outgoingOnTop) incoming.after(outgoing); else incoming.before(outgoing);
     }
   };
+  order(false);
+  const clearHold = () => { if (!outgoing.hidden) { outgoing.hidden = true; clearPlayer(hold.video); } };
+  if (!clip) { clearHold(); return; }
+  const applyCross = (transition: Transition, p: number, hasOutgoing: boolean) =>
+    order(previewTransition(transition.kind, transition.option, p, hasOutgoing ? outgoing : null, incoming));
   // Outgoing half of a centered cut transition into the next clip on the same track.
   const next = visualClip(nextClip(clip)) ? nextClip(clip) : undefined;
   const nextSplit = next?.transition ? cutTransitionSplit(next.transition.frames, clip.length, next.length) : undefined;
@@ -2426,7 +2427,7 @@ function styleTransition(track: number, clip: Clip | undefined, frame: number, f
     canvasItems[track] = savedItem;
     outgoing.hidden = !clipMedia;
     if (clipMedia) showLayer(track, clipMedia, sourceSeconds(clip, frame), 0, force, clip, frame, hold);
-    applyCross(next.transition.kind, p, Boolean(clipMedia));
+    applyCross(next.transition, p, Boolean(clipMedia));
     return;
   }
   const prior = visualClip(priorClip(clip)) ? priorClip(clip) : undefined;
@@ -2438,7 +2439,7 @@ function styleTransition(track: number, clip: Clip | undefined, frame: number, f
     const priorMedia = prior ? findMedia(prior.mediaId) : undefined;
     outgoing.hidden = !priorMedia;
     if (priorMedia) showLayer(track, priorMedia, sourceSeconds(prior!, prior!.start + prior!.length - 1), 0, force, prior, prior!.start + prior!.length - 1, hold);
-    applyCross(clip.transition.kind, p, Boolean(priorMedia));
+    applyCross(clip.transition, p, Boolean(priorMedia));
     return;
   }
   clearHold();
@@ -2446,18 +2447,7 @@ function styleTransition(track: number, clip: Clip | undefined, frame: number, f
   const outFrames = clip.transitionOut ? Math.min(clip.transitionOut.frames, Math.max(0, clip.length - inAfter - cutTail)) : 0;
   const outStart = clip.length - outFrames;
   if (clip.transitionOut && outFrames > 0 && local >= outStart && local < clip.length) {
-    const p = (local - outStart) / outFrames;
-    switch (clip.transitionOut.kind) {
-      case "fade": case "dissolve": fadeTo(incoming, 1 - p); break;
-      case "fadeblack":
-        if (p < .5) incoming.style.filter = `brightness(${1 - 2 * p})`;
-        else fadeTo(incoming, 0);
-        break;
-      case "wipeleft": incoming.style.clipPath = `inset(0 ${p * 100}% 0 0)`; break;
-      case "slideleft": incoming.style.transform = `translateX(${-p * 100}%)`; break;
-      case "circleopen": incoming.style.clipPath = `circle(${(1 - p) * 71}% at 50% 50%)`; break;
-      case "zoomin": incoming.style.transform = `scale(${1 + p})`; fadeTo(incoming, 1 - p); break;
-    }
+    previewTransition(clip.transitionOut.kind, clip.transitionOut.option, (local - outStart) / outFrames, incoming, null);
   }
 }
 
@@ -3619,6 +3609,16 @@ select("clip-transition-kind").onchange = () => {
   editClip(active.edge === "out" ? { transitionOut: next } : { transition: next });
   render();
 };
+select("clip-transition-option").onchange = () => {
+  const clip = selectedClip();
+  const active = activeTransition(clip);
+  if (!clip || !active) return;
+  const value = select("clip-transition-option").value;
+  const { option: _, ...rest } = active.transition;
+  const next: Transition = value === transitionOption(rest.kind) ? rest : { ...rest, option: value };
+  editClip(active.edge === "out" ? { transitionOut: next } : { transition: next });
+  render();
+};
 input("clip-transition-length").onchange = () => {
   const clip = selectedClip();
   const active = activeTransition(clip);
@@ -3637,6 +3637,37 @@ button("transition-remove").onclick = () => {
 };
 button("open-transition").onclick = () => { transitionFor = selection ? { id: selection, edge: "in" } : undefined; render(); };
 button("open-transition-out").onclick = () => { transitionFor = selection ? { id: selection, edge: "out" } : undefined; render(); };
+/** Tile icons: the original seven keep their own, other kinds use their group's icon. */
+const transitionIcons: Record<string, string> = {
+  fade: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="12" height="10" rx="1"/><rect x="9" y="9" width="12" height="10" rx="1" opacity=".55"/></svg>`,
+  fadeblack: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="7" height="10" rx="1"/><rect x="9" y="7" width="6" height="10" fill="currentColor"/><rect x="15" y="7" width="7" height="10" rx="1"/></svg>`,
+  wipeleft: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="1"/><path d="M12 6v12M16 12h-6m2-2-2 2 2 2"/></svg>`,
+  slideleft: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="6" width="10" height="12" rx="1"/><rect x="13" y="6" width="10" height="12" rx="1"/><path d="M16 12h-5m2-2-2 2 2 2"/></svg>`,
+  circleopen: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1"/><circle cx="12" cy="12" r="4"/></svg>`,
+  dissolve: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="1"/><path d="M7 9h1m3 0h1m3 0h1M9 12h1m3 0h1m3 0h1M7 15h1m3 0h1m3 0h1"/></svg>`,
+  zoomin: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1"/><rect x="8" y="9" width="8" height="6" rx="1"/><path d="M5 7l3 2m11-2-3 2M5 17l3-2m11 2-3-2"/></svg>`,
+  subtle: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="9" height="12" rx="1"/><rect x="13" y="6" width="9" height="12" rx="1" opacity=".55"/></svg>`,
+  exciting: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="1"/><path d="M12 8l1.2 2.6 2.8.4-2 2 .5 2.8-2.5-1.4-2.5 1.4.5-2.8-2-2 2.8-.4z"/></svg>`,
+  dynamic: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="1"/><path d="M7 15c2-4 8-4 10 0m-2-2 2 2-2.5 1"/></svg>`,
+};
+for (const group of ["subtle", "exciting", "dynamic"]) {
+  const grid = element("div", "effect-grid");
+  for (const info of transitionCatalog.filter((entry) => entry.group === group)) {
+    const tile = element("button", "effect-tile");
+    tile.type = "button";
+    tile.dataset.transition = info.id;
+    const label = element("span");
+    label.dataset.i18n = "transition_" + info.id;
+    label.textContent = t(("transition_" + info.id) as Key);
+    tile.innerHTML = transitionIcons[info.id] ?? transitionIcons[group];
+    tile.append(label);
+    grid.append(tile);
+  }
+  const heading = element("h3", "transition-group");
+  heading.dataset.i18n = "transitionGroup_" + group;
+  heading.textContent = t(("transitionGroup_" + group) as Key);
+  el("transition-tiles").append(heading, grid);
+}
 for (const tile of document.querySelectorAll<HTMLButtonElement>("[data-transition]")) {
   const kind = tile.dataset.transition as TransitionKind;
   tile.onpointerdown = (event) => startDrag(event, { type: "transition", kind });
