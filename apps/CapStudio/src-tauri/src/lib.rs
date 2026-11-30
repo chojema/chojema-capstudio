@@ -345,16 +345,12 @@ fn local_path(path: &Path) -> Result<PathBuf, String> {
 }
 
 fn prepare_previews(app: &AppHandle, media: &mut Media) {
-    media.waveform = media.audio.then(|| preview_image(app, media, true)).flatten();
+    // The waveform reads the whole source (slow for large or cloud-only files), so the editor requests it after import.
     media.thumbnail = match media.kind {
         Kind::Image => Some(media.path.clone()),
-        Kind::Audio => media.waveform.clone(),
-        _ => preview_image(app, media, false),
+        Kind::Audio => None,
+        _ => preview_cache_image(app, &media.path, &media.id, media.frames, false, false),
     };
-}
-
-fn preview_image(app: &AppHandle, media: &Media, audio: bool) -> Option<PathBuf> {
-    preview_cache_image(app, &media.path, &media.id, media.frames, audio, false)
 }
 
 fn preview_cache_image(
@@ -436,7 +432,51 @@ async fn waveform_preview(
     if !(1..=render::MAX_FRAMES).contains(&frames) {
         return Err("Invalid waveform range.".into());
     }
-    Ok(preview_cache_image(&app, &path, &media_id(&path), frames, true, denoise.unwrap_or(false)))
+    // Off the async workers: a large or cloud-only source can take minutes to read.
+    tauri::async_runtime::spawn_blocking(move || {
+        preview_cache_image(&app, &path, &media_id(&path), frames, true, denoise.unwrap_or(false))
+    })
+    .await
+    .map_err(error)
+}
+
+/// Ends this app's ffmpeg and ffprobe children (waveforms, previews, exports) so they do not outlive it.
+fn stop_media_tools() {
+    #[cfg(unix)]
+    for name in ["ffmpeg", "ffprobe"] {
+        let _ = std::process::Command::new("pkill")
+            .args(["-P", &std::process::id().to_string(), "-x", name])
+            .status();
+    }
+    #[cfg(windows)]
+    unsafe {
+        use windows_sys::Win32::Foundation::{CloseHandle, INVALID_HANDLE_VALUE};
+        use windows_sys::Win32::System::Diagnostics::ToolHelp::{
+            CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW, TH32CS_SNAPPROCESS,
+        };
+        use windows_sys::Win32::System::Threading::{OpenProcess, PROCESS_TERMINATE, TerminateProcess};
+        let snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+        if snapshot == INVALID_HANDLE_VALUE {
+            return;
+        }
+        let mut entry: PROCESSENTRY32W = std::mem::zeroed();
+        entry.dwSize = std::mem::size_of::<PROCESSENTRY32W>() as u32;
+        let me = std::process::id();
+        let mut more = Process32FirstW(snapshot, &mut entry) != 0;
+        while more {
+            let len = entry.szExeFile.iter().position(|&c| c == 0).unwrap_or(entry.szExeFile.len());
+            let name = String::from_utf16_lossy(&entry.szExeFile[..len]).to_ascii_lowercase();
+            if entry.th32ParentProcessID == me && (name == "ffmpeg.exe" || name == "ffprobe.exe") {
+                let process = OpenProcess(PROCESS_TERMINATE, 0, entry.th32ProcessID);
+                if !process.is_null() {
+                    TerminateProcess(process, 1);
+                    CloseHandle(process);
+                }
+            }
+            more = Process32NextW(snapshot, &mut entry) != 0;
+        }
+        CloseHandle(snapshot);
+    }
 }
 
 #[derive(serde::Serialize)]
@@ -1238,6 +1278,9 @@ pub fn run() {
             {
                 api.prevent_exit();
                 let _ = app.emit("close-requested", ());
+            }
+            if let RunEvent::Exit = event {
+                stop_media_tools();
             }
         });
 }

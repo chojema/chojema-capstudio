@@ -31,17 +31,26 @@ function setOverviewImage(node: HTMLElement, file: string, clip: Clip, media: Me
   node.style.backgroundPositionX = (media.frames > span ? 100 * clip.sourceIn / (media.frames - span) : 0) + "%";
 }
 
-function denoisedOverview(media: Media): Promise<string | null> {
-  const cached = overviewCache.get(media.path);
+function overview(media: Media, denoise: boolean): Promise<string | null> {
+  const key = (denoise ? "denoise:" : "source:") + media.path;
+  const cached = overviewCache.get(key);
   if (cached) return cached;
-  const pending = invoke<string | null>("waveform_preview", { path: media.path, frames: media.frames, denoise: true })
+  const pending = invoke<string | null>("waveform_preview", denoise
+    ? { path: media.path, frames: media.frames, denoise: true }
+    : { path: media.path, frames: media.frames })
     .catch(() => null)
     .then((file: string | null) => {
-      overviewResolved.set(media.path, file);
+      overviewResolved.set(key, file);
+      if (file && !denoise) media.waveform = file;
       return file;
     });
-  overviewCache.set(media.path, pending);
+  overviewCache.set(key, pending);
   return pending;
+}
+
+/** Whole-source waveform, made after import because it reads the entire file. */
+export function sourceOverview(media: Media): Promise<string | null> {
+  return media.waveform ? Promise.resolve(media.waveform) : overview(media, false);
 }
 
 export function timelineWaveform(clip: Clip, media: Media): TimelineWaveform {
@@ -50,11 +59,11 @@ export function timelineWaveform(clip: Clip, media: Media): TimelineWaveform {
   node.setAttribute("aria-hidden", "true");
   setWaveformVolume(node, clip.volume);
   const denoise = Boolean(clip.audioEffects?.denoise);
-  const resolved = denoise ? overviewResolved.get(media.path) : media.waveform;
-  const initial = resolved ?? media.waveform;
+  const key = "denoise:" + media.path;
+  const initial = (denoise ? overviewResolved.get(key) : undefined) ?? media.waveform;
   if (initial) setOverviewImage(node, initial, clip, media);
-  if (denoise && !overviewResolved.has(media.path)) {
-    void denoisedOverview(media).then((file) => {
+  if (denoise ? !overviewResolved.has(key) : !media.waveform) {
+    void overview(media, denoise).then((file) => {
       if (file && node.isConnected) setOverviewImage(node, file, clip, media);
     });
   }

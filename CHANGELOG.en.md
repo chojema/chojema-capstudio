@@ -4,6 +4,11 @@
 
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [0.16.3] - 2026-11-30
+
+- Import media without waiting for the whole-source waveform. Large or cloud-only files now appear right away, and the waveform is built afterwards for the timeline and audio cards.
+- Stop leftover FFmpeg jobs (waveforms, previews, exports) when the app quits.
+
 ## [0.16.2] - 2026-11-29
 
 - Nudge selected canvas objects with arrow keys by `1 px` (`10 px` with `Shift`, supporting multi-selection, keyframes, Morph, and undo). When focus is outside the canvas, left and right arrows keep stepping one frame.

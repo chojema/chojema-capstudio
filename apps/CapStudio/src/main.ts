@@ -10,7 +10,7 @@ import type { Graphic, GraphicKind, TextAlignment } from "./graphics";
 import { isRegionKind, isTextKind } from "./graphics";
 import { SNAP_GRID_OPTIONS, angleAt, canvasPoint, computeAlignDeltas, contains, cropBounds, cssTransform, fullBounds, intersect, limitedPose, normalizeRotation, objectAlpha, poseBox, resizeFactor, scalePose, setCrop, snapLines, snapOffset, sourcePoint } from "./canvas-geometry";
 import type { AlignAction, Bounds, Point, Pose, SnapGrid } from "./canvas-geometry";
-import { clearWaveformCache, drawTimelineWaveforms, setWaveformVolume, timelineWaveform } from "./waveform";
+import { clearWaveformCache, drawTimelineWaveforms, setWaveformVolume, sourceOverview, timelineWaveform } from "./waveform";
 
 const messages = defineMessages({
   ko: {
@@ -719,6 +719,16 @@ function mediaCard(item: Media, member = false) {
     art.append(img);
   } else {
     art.append(t(item.kind));
+    if (item.kind === "audio" && !item.missing) {
+      void sourceOverview(item).then((file) => {
+        if (!file || !art.isConnected) return;
+        item.thumbnail = file;
+        const img = element("img");
+        img.alt = "";
+        img.src = url(file);
+        art.firstChild!.replaceWith(img);
+      });
+    }
   }
   const label = element("time", "media-duration");
   label.textContent = timecode(item.frames);
