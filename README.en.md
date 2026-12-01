@@ -24,7 +24,7 @@ CapStudio is a screen recorder and video editor for Windows and macOS. Record yo
 
 ## Export
 
-Exports H.264/AAC MP4. Choose the resolution, frame rate (30, 25, 24, or 15 fps), video quality, audio quality, a maximum file size, and GPU encoding. Press **Stop** during an export to cancel it; no partial file is left behind.
+Exports H.264/AAC MP4. Choose the resolution, frame rate (30, 25, 24, or 15 fps), video quality, audio quality (or no audio), a maximum file size, and GPU encoding. Press **Stop** during an export to cancel it; no partial file is left behind.
 
 ## Screen recording
 

@@ -4,6 +4,10 @@
 
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [0.18.0] - 2026-12-01
+
+- Add No audio to the Audio (AAC) list in the Export MP4 dialog. It writes an MP4 without an audio track, and a file size limit then goes entirely to the video.
+
 ## [0.17.0] - 2026-12-01
 
 - Expand clip transitions from 7 to 48. The 41 new kinds, such as Split, Reveal, Random Bars, Cover, Uncover, Checkerboard, Blinds, Clock, Ripple, Honeycomb, Glitter, Cube, Doors, Flip, and Ferris Wheel, are grouped as Subtle, Exciting, and Dynamic content in the Transitions tab. Random picks one transition when applied.

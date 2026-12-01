@@ -37,6 +37,7 @@ pub struct Options {
     pub height: Option<u32>,
     pub fps: Option<u32>,
     pub quality: Quality,
+    /// 0 exports without an audio stream.
     pub audio_kbps: Option<u32>,
     pub target_mb: Option<f64>,
     pub encoder: Option<String>,
@@ -117,7 +118,7 @@ pub fn plan(options: &Options, canvas: (u32, u32), seconds: f64) -> Result<Encod
     };
     let fps = options.fps.unwrap_or(FPS);
     let audio = options.audio_kbps.unwrap_or(192);
-    if !FRAME_RATES.contains(&fps) || !AUDIO_RATES.contains(&audio) {
+    if !FRAME_RATES.contains(&fps) || (audio != 0 && !AUDIO_RATES.contains(&audio)) {
         return Err("Unsupported export frame rate or audio quality.".into());
     }
     let encoder = options.encoder.clone().unwrap_or_else(|| "libx264".into());
@@ -296,6 +297,10 @@ mod tests {
         let encoding = plan(&low, (1920, 1080), 60.0).unwrap();
         assert_eq!((encoding.width, encoding.fps, encoding.video, encoding.audio_kbps), (1280, 24, Rate::Crf(28), 128));
         assert!(plan(&Options { fps: Some(60), ..Default::default() }, (1920, 1080), 1.0).is_err());
+        let mute = |target_mb| Options { audio_kbps: Some(0), target_mb, ..Default::default() };
+        assert_eq!(plan(&mute(None), (1920, 1080), 60.0).unwrap().audio_kbps, 0);
+        assert_eq!(plan(&mute(Some(100.0)), (1920, 1080), 60.0).unwrap().audio_kbps, 0);
+        assert!(plan(&Options { audio_kbps: Some(1), ..Default::default() }, (1920, 1080), 1.0).is_err());
         assert!(plan(&Options { width: Some(1281), height: Some(720), ..Default::default() }, (1920, 1080), 1.0).is_err());
         assert!(plan(&Options { encoder: Some("libx265".into()), ..Default::default() }, (1920, 1080), 1.0).is_err());
     }
@@ -355,6 +360,11 @@ mod tests {
         export(&ffmpeg, &project, &mut scaled, &options, |_| {}).unwrap();
         let stream = &probe(scaled.path())["streams"][0];
         assert_eq!((stream["width"].as_u64(), stream["height"].as_u64(), stream["r_frame_rate"].as_str()), (Some(1280), Some(720), Some("24/1")));
+        let mut silent = tempfile::NamedTempFile::new_in(folder.path()).unwrap();
+        export(&ffmpeg, &project, &mut silent, &Options { audio_kbps: Some(0), ..Default::default() }, |_| {}).unwrap();
+        let audio = checked(command(&ffprobe).args(["-v", "error", "-select_streams", "a", "-show_entries", "stream=index", "-of", "csv=p=0"])
+            .arg(silent.path()).output()).unwrap().stdout;
+        assert!(audio.is_empty(), "muted export has an audio stream");
         for encoder in hardware_encoders(&ffmpeg) {
             let mut file = tempfile::NamedTempFile::new_in(folder.path()).unwrap();
             let outcome = export(&ffmpeg, &project, &mut file, &Options { encoder: Some(encoder.clone()), target_mb: Some(2.0), ..Default::default() }, |_| {}).unwrap();

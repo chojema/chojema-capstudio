@@ -1305,6 +1305,7 @@ fn compose(binary: &Path, project: &Project, output: &Path, mode: OutputMode<'_>
         OutputMode::Png(_) => return Err("Move the playhead inside the timeline.".into()),
         OutputMode::Mp4(..) => None,
     };
+    let muted = matches!(&mode, OutputMode::Mp4(encoding, _) if encoding.audio_kbps == 0);
     let (width, height) = project.dimensions().ok_or("Unknown export size.")?;
     let sources: std::collections::HashMap<_, _> = project
         .media
@@ -1656,7 +1657,7 @@ fn compose(binary: &Path, project: &Project, output: &Path, mode: OutputMode<'_>
                 video = format!("vx{index}");
             }
         }
-        if snapshot.is_none() && play_audio && clip.has_audio(media) && clip.volume > 0 {
+        if snapshot.is_none() && !muted && play_audio && clip.has_audio(media) && clip.volume > 0 {
             let gain = f64::from(clip.volume) / 100.0;
             let delay_samples = u64::from(clip.start) * 48_000 / u64::from(FPS);
             let effects = clip.audio_effects.map(|fx| audio_effect_filters(&fx, clip.length)).unwrap_or_default();
@@ -1678,7 +1679,8 @@ fn compose(binary: &Path, project: &Project, output: &Path, mode: OutputMode<'_>
     }
     match &mode {
         OutputMode::Mp4(encoding, _) => {
-            if audio.is_empty() {
+            if muted {
+            } else if audio.is_empty() {
                 filters.push("anullsrc=r=48000:cl=stereo[aout]".into());
             } else {
                 filters.push(format!(
@@ -1707,9 +1709,12 @@ fn compose(binary: &Path, project: &Project, output: &Path, mode: OutputMode<'_>
         .args(["-map", &format!("[{video}]")]);
     match mode {
         OutputMode::Mp4(encoding, progress) => {
-            process.args(["-map", "[aout]", "-t", &seconds(end)])
-                .args(encoding.video_args())
-                .args(["-c:a", "aac", "-b:a", &format!("{}k", encoding.audio_kbps), "-movflags", "+faststart", "-f", "mp4"]);
+            if muted {
+                process.arg("-an");
+            } else {
+                process.args(["-map", "[aout]", "-c:a", "aac", "-b:a", &format!("{}k", encoding.audio_kbps)]);
+            }
+            process.args(["-t", &seconds(end)]).args(encoding.video_args()).args(["-movflags", "+faststart", "-f", "mp4"]);
             run_with_progress(process.arg(output), end, progress)
         }
         OutputMode::Png(_) => {
