@@ -4,6 +4,11 @@
 
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [0.20.0] - 2026-12-02
+
+- **Remove unused** at the top of the media panel, and **Remove unused media** in its context menu, remove every media item not used on the timeline from the list. Source files stay on disk and the action can be undone.
+- The MP4 export dialog adds presets. Original high quality, 1080p standard, 720p light, Up to 100 MB, and 480p smallest are built in, and you can save the current settings under a name or delete your own presets. Resolutions follow the short side, so presets fit any canvas aspect ratio. The last preset used is selected the next time you export.
+
 ## [0.19.0] - 2026-12-02
 
 - The previous and next clip point controls below the canvas navigate across all tracks, including clip start and last frames and morph start and end points.

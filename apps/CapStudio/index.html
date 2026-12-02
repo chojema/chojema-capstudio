@@ -35,7 +35,7 @@
             <button id="tab-animation" type="button" role="tab" aria-controls="pane-animation" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18c4 0 5-12 9-12s5 12 9 12"/><circle cx="12" cy="6" r="2"/><circle cx="3" cy="18" r="1.5"/><circle cx="21" cy="18" r="1.5"/></svg><span data-i18n="tabAnimation"></span></button>
           </div>
           <div id="pane-media" class="side-pane" role="tabpanel" aria-labelledby="tab-media">
-            <header class="panel-head"><h1 id="media-heading" data-i18n="media"></h1><div class="library-actions"><button id="import" class="accent" type="button"><span aria-hidden="true">+</span> <span data-i18n="import"></span></button></div></header>
+            <header class="panel-head"><h1 id="media-heading" data-i18n="media"></h1><div class="library-actions"><button id="import" class="accent" type="button"><span aria-hidden="true">+</span> <span data-i18n="import"></span></button><button id="remove-unused" type="button" data-i18n="removeUnused"></button></div></header>
             <div id="filters" class="filters" role="group" aria-label="Media filter">
               <button data-type="all" data-i18n="all" aria-pressed="true"></button>
               <button data-type="video" data-i18n="video" aria-pressed="false"></button>
@@ -318,6 +318,7 @@
       <button id="menu-track-down" type="button" role="menuitem" data-i18n="trackMoveDown" hidden></button>
       <button id="menu-track-duplicate" type="button" role="menuitem" data-i18n="trackDuplicate" hidden></button>
       <button id="menu-track-delete" type="button" role="menuitem" data-i18n="trackDelete" hidden></button>
+      <button id="menu-media-remove-unused" type="button" role="menuitem" data-i18n="removeUnusedMedia" hidden></button>
     </div>
     <div id="replace-menu" class="replace-menu" role="menu" aria-label="Replace clip" hidden>
       <div class="replace-head" data-i18n="replaceClipTitle"></div>
@@ -347,6 +348,10 @@
     <dialog id="export-dialog" aria-labelledby="export-title">
       <form id="export-form">
         <h2 id="export-title" data-i18n="exportTitle"></h2>
+        <div class="export-preset">
+          <label class="capture-field"><span data-i18n="exportPreset"></span><select id="export-preset"></select></label>
+          <button id="export-preset-delete" type="button" data-i18n="presetDelete"></button>
+        </div>
         <div class="export-grid">
           <label class="capture-field"><span data-i18n="exportResolution"></span><select id="export-resolution"></select></label>
           <label class="capture-field"><span data-i18n="exportFps"></span><select id="export-fps"><option value="30">30 fps</option><option value="25">25 fps</option><option value="24">24 fps</option><option value="15">15 fps</option></select></label>
@@ -357,6 +362,7 @@
         <label class="capture-field export-size"><span data-i18n="exportSize"></span><input id="export-size" type="number" min="1" max="100000" step="1" value="100" disabled /></label>
         <p data-i18n="exportLimitHelp"></p>
         <label class="capture-options"><input id="export-gpu" type="checkbox" disabled /><span id="export-gpu-label" data-i18n="exportGpu"></span></label>
+        <div class="export-preset"><input id="export-preset-name" type="text" maxlength="40" /><button id="export-preset-save" type="button" data-i18n="presetSave"></button></div>
         <div class="dialog-actions"><button id="export-cancel" type="button" data-i18n="cancel"></button><button id="export-submit" class="primary" type="submit" data-i18n="export"></button></div>
       </form>
     </dialog>

@@ -61,12 +61,12 @@ const messages = defineMessages({
     zoom: "확대", first: "처음으로", back: "이전 프레임", play: "재생", pause: "일시 정지", forward: "다음 프레임", last: "끝으로",
     hideTrack: "끄기", showTrack: "켜기", addToTimeline: "타임라인에 추가",
     trackTitle: "트랙 이름", trackState: "트랙 상태", trackActive: "활성", trackMuteAudio: "오디오 끔", trackMuteVideo: "오디오만", trackOff: "비활성",
-    trackActions: "트랙 메뉴", trackMoveUp: "위로 이동", trackMoveDown: "아래로 이동", trackDuplicate: "트랙 복사", trackDelete: "트랙 삭제", trackCopySuffix: "복사",
+    trackActions: "트랙 메뉴", trackMoveUp: "위로 이동", trackMoveDown: "아래로 이동", trackDuplicate: "트랙 복사", trackDelete: "트랙 삭제", trackCopySuffix: "복사", removeUnused: "미사용 제거", removeUnusedMedia: "사용하지 않는 미디어 제거", unusedRemoved: "사용하지 않는 미디어 {count}개를 제거했습니다.", noUnusedMedia: "사용하지 않는 미디어가 없습니다.",
     copyClip: "클립 복사", cutClip: "클립 오려두기", pasteClip: "클립 붙여넣기", clipCopied: "클립을 복사했습니다.", clipCut: "클립을 오려두었습니다.", clipPasted: "클립을 붙여넣었습니다.", clipsSelected: "클립 {count}개를 선택했습니다.",
     replaceClipTitle: "클립 대체 방식", replaceFromStart: "처음 위치 기준 대체", replaceFromStartDesc: "기존 시작 위치와 길이에 맞춰 앞부분부터 채웁니다.", replaceFromEnd: "마지막 위치 기준 대체", replaceFromEndDesc: "기존 끝 위치에 맞춰 뒷부분부터 채웁니다.", replaceRipple: "새 클립 길이 그대로 대체", replaceRippleDesc: "새 길이를 반영하고 뒤쪽 클립을 자동으로 밀거나 당깁니다.", replaceKeepEffects: "기존 변형·전환·효과 유지", clipReplaced: "클립을 대체했습니다.",
     ready: "준비", importing: "미디어를 분석하는 중…", saved: "프로젝트 저장 완료", exporting: "MP4를 렌더링하는 중…",
     exportChoosePath: "저장 위치를 선택하세요.", exportPass: "{attempt}회차 렌더링 중", exportRecompressing: "영상 재압축 중({attempt}회차)", exportVerifying: "파일 크기를 확인하는 중…", exportWriting: "파일을 저장하는 중…",
-    exported: "내보내기 완료", exportTitle: "MP4 내보내기", exportResolution: "해상도", exportOriginal: "원본", exportFps: "초당 프레임 수", exportQuality: "화질", qualityHigh: "높음", qualityMedium: "보통", qualityLow: "낮음", exportAudio: "음질(AAC)", exportMute: "소리 없음", exportLimit: "최대 파일 크기 지정", exportSize: "최대 크기(MB)", exportLimitHelp: "해상도를 유지하며 한도 안에 들어온 첫 결과를 저장합니다. 필요한 경우 초당 프레임 수와 음질을 조정합니다.", exportGpu: "GPU 가속 사용", exportGpuChecking: "GPU 가속 사용(확인 중)", exportGpuNone: "GPU 가속 사용(사용 가능한 GPU 인코더 없음)", exportAdjusted: "크기에 맞추려고 {fps} fps, 음질 {audio} kbps로 조정했습니다.", exportFallback: "지정 용량에 맞추기 위해 CPU로 다시 인코딩했습니다.", invalid: "다른 클립과 겹치거나 원본 범위를 벗어났습니다.", opened: "프로젝트를 열었습니다.",
+    exported: "내보내기 완료", exportPreset: "프리셋", presetManual: "직접 설정", preset_original: "원본 고화질", preset_1080: "1080p 표준", preset_720: "720p 가볍게", preset_limit100: "100 MB 이하", preset_small: "480p 최소 용량", presetName: "새 프리셋 이름", presetSave: "현재 설정 저장", presetDelete: "삭제", presetSaved: "프리셋을 저장했습니다.", exportTitle: "MP4 내보내기", exportResolution: "해상도", exportOriginal: "원본", exportFps: "초당 프레임 수", exportQuality: "화질", qualityHigh: "높음", qualityMedium: "보통", qualityLow: "낮음", exportAudio: "음질(AAC)", exportMute: "소리 없음", exportLimit: "최대 파일 크기 지정", exportSize: "최대 크기(MB)", exportLimitHelp: "해상도를 유지하며 한도 안에 들어온 첫 결과를 저장합니다. 필요한 경우 초당 프레임 수와 음질을 조정합니다.", exportGpu: "GPU 가속 사용", exportGpuChecking: "GPU 가속 사용(확인 중)", exportGpuNone: "GPU 가속 사용(사용 가능한 GPU 인코더 없음)", exportAdjusted: "크기에 맞추려고 {fps} fps, 음질 {audio} kbps로 조정했습니다.", exportFallback: "지정 용량에 맞추기 위해 CPU로 다시 인코딩했습니다.", invalid: "다른 클립과 겹치거나 원본 범위를 벗어났습니다.", opened: "프로젝트를 열었습니다.",
     discard: "저장하지 않은 변경 사항이 있습니다. 저장하시겠습니까?", dontSave: "저장 안 함", cancel: "취소", missing: "원본 파일을 찾을 수 없습니다.",
     previewFailed: "이 파일은 시스템 미리보기에서 재생할 수 없습니다.", previewCutTimeout: "다음 클립을 불러오지 못해 재생을 멈췄습니다.", recorderTitle: "화면 녹화",
     recordHelp: "화면과 선택한 항목을 별도 트랙으로 기록해 하나의 녹화 묶음으로 저장합니다.",
@@ -136,12 +136,12 @@ const messages = defineMessages({
     zoom: "Zoom", first: "Go to start", back: "Previous frame", play: "Play", pause: "Pause", forward: "Next frame", last: "Go to end",
     hideTrack: "Disable", showTrack: "Enable", addToTimeline: "Add to timeline",
     trackTitle: "Track name", trackState: "Track state", trackActive: "Active", trackMuteAudio: "Mute audio", trackMuteVideo: "Audio only", trackOff: "Off",
-    trackActions: "Track actions", trackMoveUp: "Move up", trackMoveDown: "Move down", trackDuplicate: "Duplicate track", trackDelete: "Delete track", trackCopySuffix: "copy",
+    trackActions: "Track actions", trackMoveUp: "Move up", trackMoveDown: "Move down", trackDuplicate: "Duplicate track", trackDelete: "Delete track", trackCopySuffix: "copy", removeUnused: "Remove unused", removeUnusedMedia: "Remove unused media", unusedRemoved: "Removed {count} unused media items.", noUnusedMedia: "No unused media.",
     copyClip: "Copy clip", cutClip: "Cut clip", pasteClip: "Paste clip", clipCopied: "Clip copied.", clipCut: "Clip cut.", clipPasted: "Clip pasted.", clipsSelected: "{count} clips selected.",
     replaceClipTitle: "Replace clip", replaceFromStart: "Replace from start", replaceFromStartDesc: "Match start and duration from the head of the new clip.", replaceFromEnd: "Replace from end", replaceFromEndDesc: "Align the end of the new clip to the existing end.", replaceRipple: "Ripple replace (full length)", replaceRippleDesc: "Use the full new duration and shift later clips on the track.", replaceKeepEffects: "Keep transform, transitions, and effects", clipReplaced: "Clip replaced.",
     ready: "Ready", importing: "Analyzing media…", saved: "Project saved", exporting: "Rendering MP4…",
     exportChoosePath: "Choose where to save the file.", exportPass: "Rendering pass {attempt}", exportRecompressing: "Recompressing video (pass {attempt})", exportVerifying: "Checking file size…", exportWriting: "Saving the file…",
-    exported: "Export complete", exportTitle: "Export MP4", exportResolution: "Resolution", exportOriginal: "original", exportFps: "Frame rate", exportQuality: "Quality", qualityHigh: "High", qualityMedium: "Medium", qualityLow: "Low", exportAudio: "Audio (AAC)", exportMute: "No audio", exportLimit: "Limit file size", exportSize: "Maximum size (MB)", exportLimitHelp: "Saves the first result that fits the limit at the selected resolution. The frame rate and audio bitrate may be adjusted.", exportGpu: "Use GPU acceleration", exportGpuChecking: "Use GPU acceleration (checking)", exportGpuNone: "Use GPU acceleration (no GPU encoder available)", exportAdjusted: "Adjusted to {fps} fps and {audio} kbps audio to fit the size.", exportFallback: "The CPU re-encoded the video to fit the size target.", invalid: "The clip overlaps another clip or exceeds its source bounds.", opened: "Project opened.",
+    exported: "Export complete", exportPreset: "Preset", presetManual: "Custom settings", preset_original: "Original, high quality", preset_1080: "1080p standard", preset_720: "720p light", preset_limit100: "Up to 100 MB", preset_small: "480p smallest", presetName: "New preset name", presetSave: "Save current", presetDelete: "Delete", presetSaved: "Preset saved.", exportTitle: "Export MP4", exportResolution: "Resolution", exportOriginal: "original", exportFps: "Frame rate", exportQuality: "Quality", qualityHigh: "High", qualityMedium: "Medium", qualityLow: "Low", exportAudio: "Audio (AAC)", exportMute: "No audio", exportLimit: "Limit file size", exportSize: "Maximum size (MB)", exportLimitHelp: "Saves the first result that fits the limit at the selected resolution. The frame rate and audio bitrate may be adjusted.", exportGpu: "Use GPU acceleration", exportGpuChecking: "Use GPU acceleration (checking)", exportGpuNone: "Use GPU acceleration (no GPU encoder available)", exportAdjusted: "Adjusted to {fps} fps and {audio} kbps audio to fit the size.", exportFallback: "The CPU re-encoded the video to fit the size target.", invalid: "The clip overlaps another clip or exceeds its source bounds.", opened: "Project opened.",
     discard: "You have unsaved changes. Save them?", dontSave: "Don't Save", cancel: "Cancel", missing: "The original file could not be found.",
     previewFailed: "This file cannot be played in the system preview.", previewCutTimeout: "Playback stopped because the next clip could not be loaded.", recorderTitle: "Screen recording",
     recordHelp: "Save the screen and selected tracks in one recording bundle.",
@@ -1366,7 +1366,7 @@ function renderInspector() {
 }
 
 function updateControls() {
-  for (const id of ["new", "open", "save", "import", "import-empty", "project-options", "engine", "capture-identify", "personal-import", "save-personal"]) button(id).disabled = busy;
+  for (const id of ["new", "open", "save", "import", "import-empty", "remove-unused", "project-options", "engine", "capture-identify", "personal-import", "save-personal"]) button(id).disabled = busy;
   for (const shape of document.querySelectorAll<HTMLButtonElement>("[data-shape]")) shape.disabled = busy;
   button("record").disabled = recordStopping || (busy && !recordStarted);
   button("record-pause").disabled = recordStopping || recordPausePending;
@@ -3532,9 +3532,58 @@ function updateExportLimit() {
 type ExportOptions = { width: number; height: number; fps: number; quality: string; audioKbps: number; targetMb?: number; encoder?: string };
 type ExportResult = { path: string; bytes: number; width: number; height: number; fps: number; audioKbps: number; encoder: string; cpuFallback: boolean };
 let hardwareEncoders: string[] | undefined;
-const savedExport = (): Partial<ExportOptions> & { limit?: boolean; gpu?: boolean; size?: number } => {
+const savedExport = (): Partial<ExportOptions> & { limit?: boolean; gpu?: boolean; size?: number; preset?: string } => {
   try { return JSON.parse(localStorage.getItem("capstudio.export") ?? "{}"); } catch { return {}; }
 };
+/** `res` is the short side so a preset fits any canvas aspect ratio; built-ins leave the GPU choice alone. */
+type ExportPreset = { id: string; name?: string; res: "original" | number; fps: number; quality: string; audioKbps: number; limit?: boolean; size?: number; gpu?: boolean };
+const builtinPresets: ExportPreset[] = [
+  { id: "original", res: "original", fps: 30, quality: "high", audioKbps: 320 },
+  { id: "1080", res: 1080, fps: 30, quality: "high", audioKbps: 192 },
+  { id: "720", res: 720, fps: 30, quality: "medium", audioKbps: 128 },
+  { id: "limit100", res: 1080, fps: 30, quality: "high", audioKbps: 128, limit: true, size: 100 },
+  { id: "small", res: 480, fps: 15, quality: "low", audioKbps: 96 },
+];
+const customPresets = (): ExportPreset[] => {
+  try {
+    const list = JSON.parse(localStorage.getItem("capstudio.exportPresets") ?? "[]");
+    return Array.isArray(list) ? list.filter((item) => typeof item?.id === "string" && typeof item.name === "string") : [];
+  } catch { return []; }
+};
+const allPresets = () => [...builtinPresets, ...customPresets()];
+const presetName = (preset: ExportPreset) => preset.name ?? t(("preset_" + preset.id) as Key);
+function renderPresets(selected: string) {
+  const control = select("export-preset");
+  control.replaceChildren(new Option(t("presetManual"), ""), ...allPresets().map((preset) => new Option(presetName(preset), preset.id)));
+  control.value = allPresets().some((preset) => preset.id === selected) ? selected : "";
+  updatePresetDelete();
+}
+function updatePresetDelete() {
+  button("export-preset-delete").disabled = !customPresets().some((preset) => preset.id === select("export-preset").value);
+}
+function pickOption(id: string, value: unknown) {
+  const control = select(id);
+  if (value !== undefined && [...control.options].some((option) => option.value === String(value))) control.value = String(value);
+}
+function applyPreset(preset: ExportPreset) {
+  const sizes = exportSizes();
+  const [width, height] = preset.res === "original" ? sizes[0] : sizes.find(([w, h]) => Math.min(w, h) === preset.res) ?? sizes[0];
+  pickOption("export-resolution", width + "x" + height);
+  pickOption("export-fps", preset.fps);
+  pickOption("export-quality", preset.quality);
+  pickOption("export-audio", preset.audioKbps);
+  input("export-limit").checked = Boolean(preset.limit);
+  if (preset.size) input("export-size").value = String(preset.size);
+  updateExportLimit();
+  if (preset.gpu !== undefined && !input("export-gpu").disabled) input("export-gpu").checked = preset.gpu;
+}
+function currentPreset(id: string, name: string): ExportPreset {
+  const control = select("export-resolution");
+  const [width, height] = control.value.split("x").map(Number);
+  return { id, name, res: control.selectedIndex === 0 ? "original" : Math.min(width, height), fps: Number(select("export-fps").value),
+    quality: select("export-quality").value, audioKbps: Number(select("export-audio").value), limit: input("export-limit").checked,
+    size: input("export-size").valueAsNumber || 100, gpu: input("export-gpu").checked };
+}
 
 /** The canvas size and smaller sizes with the same aspect ratio (short side 1440, 1080, 720, 480). */
 function exportSizes(): [number, number][] {
@@ -3559,19 +3608,21 @@ button("export").onclick = async () => {
   const sizes = exportSizes();
   select("export-resolution").replaceChildren(...sizes.map(([width, height], index) =>
     new Option(width + " × " + height + (index ? "" : " (" + t("exportOriginal") + ")"), width + "x" + height)));
-  const pick = (id: string, value: unknown) => {
-    const control = select(id);
-    if (value !== undefined && [...control.options].some((option) => option.value === String(value))) control.value = String(value);
-  };
-  pick("export-resolution", saved.width && saved.width + "x" + saved.height);
-  pick("export-fps", saved.fps);
-  pick("export-quality", saved.quality);
-  pick("export-audio", saved.audioKbps);
+  pickOption("export-resolution", saved.width && saved.width + "x" + saved.height);
+  pickOption("export-fps", saved.fps);
+  pickOption("export-quality", saved.quality);
+  pickOption("export-audio", saved.audioKbps);
   input("export-limit").checked = Boolean(saved.limit);
   input("export-size").value = String(saved.size ?? 100);
   updateExportLimit();
   input("export-gpu").checked = Boolean(saved.gpu);
   updateGpuOption();
+  input("export-preset-name").value = "";
+  input("export-preset-name").placeholder = t("presetName");
+  renderPresets(saved.preset ?? "");
+  // The last preset is re-applied so its resolution follows the current canvas size.
+  const last = allPresets().find((preset) => preset.id === saved.preset);
+  if (last) applyPreset({ ...last, gpu: undefined });
   exportDialog.showModal();
   if (!hardwareEncoders) {
     hardwareEncoders = await invoke<string[]>("hardware_encoders").catch(() => []);
@@ -3580,6 +3631,35 @@ button("export").onclick = async () => {
   }
 };
 input("export-limit").onchange = updateExportLimit;
+select("export-preset").onchange = () => {
+  const preset = allPresets().find((item) => item.id === select("export-preset").value);
+  if (preset) applyPreset(preset);
+  updatePresetDelete();
+};
+// Any manual change detaches the dialog from the selected preset.
+for (const id of ["export-resolution", "export-fps", "export-quality", "export-audio", "export-limit", "export-size", "export-gpu"]) {
+  el(id).addEventListener("change", () => { select("export-preset").value = ""; updatePresetDelete(); });
+}
+function savePreset() {
+  const field = input("export-preset-name");
+  const name = field.value.trim();
+  if (!name) { field.focus(); return; }
+  const list = customPresets();
+  const id = list.find((preset) => preset.name === name)?.id ?? "custom-" + Date.now();
+  localStorage.setItem("capstudio.exportPresets", JSON.stringify([...list.filter((preset) => preset.id !== id), currentPreset(id, name)]));
+  field.value = "";
+  renderPresets(id);
+  status(t("presetSaved"));
+}
+button("export-preset-save").onclick = savePreset;
+input("export-preset-name").addEventListener("keydown", (event) => {
+  if (event.key === "Enter") { event.preventDefault(); savePreset(); }
+});
+button("export-preset-delete").onclick = () => {
+  const id = select("export-preset").value;
+  localStorage.setItem("capstudio.exportPresets", JSON.stringify(customPresets().filter((preset) => preset.id !== id)));
+  renderPresets("");
+};
 button("export-cancel").onclick = () => exportDialog.close();
 el<HTMLFormElement>("export-form").onsubmit = (event) => {
   event.preventDefault();
@@ -3590,7 +3670,7 @@ el<HTMLFormElement>("export-form").onsubmit = (event) => {
   const gpu = input("export-gpu").checked && Boolean(hardwareEncoders?.length);
   const options: ExportOptions = { width, height, fps: Number(select("export-fps").value), quality: select("export-quality").value,
     audioKbps: Number(select("export-audio").value), targetMb: limit ? size : undefined, encoder: gpu ? hardwareEncoders![0] : undefined };
-  localStorage.setItem("capstudio.export", JSON.stringify({ ...options, limit, size, gpu }));
+  localStorage.setItem("capstudio.export", JSON.stringify({ ...options, limit, size, gpu, preset: select("export-preset").value || undefined }));
   exportDialog.close();
   void operation(async () => {
     const progress = new Channel<ExportProgress>(updateExportProgress);
@@ -3967,13 +4047,34 @@ function placeContextMenu(anchor: { x: number; y: number }) {
   const first = [...menu.querySelectorAll<HTMLButtonElement>("button")].find((item) => !item.hidden && !item.disabled);
   first?.focus();
 }
-function setMenuScope(trackMenu: boolean) {
-  for (const id of ["menu-clip-copy", "menu-clip-cut", "menu-clip-paste", "menu-cut-gap", "menu-cut-ripple"]) button(id).hidden = trackMenu;
-  if (trackMenu) button("menu-detach-audio").hidden = true;
-  for (const id of ["menu-track-up", "menu-track-down", "menu-track-duplicate", "menu-track-delete"]) button(id).hidden = !trackMenu;
+function setMenuScope(scope: "clip" | "track" | "media") {
+  for (const id of ["menu-clip-copy", "menu-clip-cut", "menu-clip-paste", "menu-cut-gap", "menu-cut-ripple"]) button(id).hidden = scope !== "clip";
+  if (scope !== "clip") button("menu-detach-audio").hidden = true;
+  for (const id of ["menu-track-up", "menu-track-down", "menu-track-duplicate", "menu-track-delete"]) button(id).hidden = scope !== "track";
+  button("menu-media-remove-unused").hidden = scope !== "media";
 }
+function removeUnusedMedia() {
+  const used = new Set(project.clips.map((clip) => clip.mediaId));
+  const count = project.media.filter((media) => !used.has(media.id)).length;
+  if (!count) { status(t("noUnusedMedia")); return; }
+  remember();
+  project.media = project.media.filter((media) => used.has(media.id));
+  if (!previewMedia()) sourcePreview = undefined;
+  afterEdit();
+  status(t("unusedRemoved").replace("{count}", String(count)));
+}
+button("remove-unused").onclick = removeUnusedMedia;
+button("menu-media-remove-unused").onclick = () => { closeMenu(); removeUnusedMedia(); };
+el("pane-media").addEventListener("contextmenu", (event) => {
+  event.preventDefault();
+  const target = event.target as HTMLElement;
+  setMenuScope("media");
+  button("menu-media-remove-unused").disabled = busy || !project.media.length;
+  placeContextMenu(event.clientX || event.clientY ? { x: event.clientX, y: event.clientY }
+    : (({ left, bottom }) => ({ x: left, y: bottom }))(target.getBoundingClientRect()));
+});
 function openTrackMenu(index: number, anchor: { x: number; y: number }) {
-  setMenuScope(true);
+  setMenuScope("track");
   const up = button("menu-track-up");
   const down = button("menu-track-down");
   const dup = button("menu-track-duplicate");
@@ -3999,7 +4100,7 @@ el("timeline-scroll").addEventListener("contextmenu", (event) => {
     openTrackMenu(Number(trackLabel.dataset.trackLabel), anchor);
     return;
   }
-  setMenuScope(false);
+  setMenuScope("clip");
   const disabled = !activeRange();
   const row = target.closest<HTMLElement>(".track[data-track]");
   const clipIdHit = target.closest<HTMLElement>(".clip")?.dataset.clip;

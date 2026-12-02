@@ -403,6 +403,10 @@ dialog .record-error { color: #ff9aa2; white-space: pre-line; }
 #export-progress-percent, #engine-percent { min-width: 4ch; text-align: right; font-variant-numeric: tabular-nums; }
 .export-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
 .export-grid select, .export-size input { width: 100%; }
+.export-preset { display: flex; gap: 8px; align-items: end; }
+.export-preset .capture-field, .export-preset input { flex: 1; min-width: 0; }
+.export-preset > button { margin: 10px 0; }
+.export-preset > input + button { margin: 0; }
 /* Zoom regions move the whole stage; blur regions blur what lies below them. */
 .stage { position: absolute; inset: 0; transform-origin: 0 0; }
 .preview-layer > img[data-region]:not([data-outline]) { object-position: -100000px 0; }

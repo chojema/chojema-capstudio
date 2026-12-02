@@ -10,7 +10,7 @@ CapStudio is a screen recorder and video editor for Windows and macOS. Record yo
 
 ## Editing
 
-- Use the tabs on the left for Source media, Personal Library, Shapes, Transitions, Animation, and Effects. You can also drop files from File Explorer or Finder straight onto Source media or the timeline.
+- Use the tabs on the left for Source media, Personal Library, Shapes, Transitions, Animation, and Effects. You can also drop files from File Explorer or Finder straight onto Source media or the timeline. **Remove unused** in Source media (also in its context menu) removes media not used on the timeline from the list.
 - Tracks are unlimited. Rename each track, set it to active, audio off, audio only, or off, and move, duplicate, or delete it from the track header menu.
 - Drag clips to move them, drag a clip's left or right edge to change its length, and split at the playhead (`S`). Select several clips with `Ctrl/Cmd`+click, `Shift`+click, dragging across empty space, or `Ctrl/Cmd+A` to move or delete them together. Drop media from the library or another timeline clip onto an existing clip to replace it from the start, from the end, or with ripple replace at full length, with an option to keep existing transforms, transitions, and effects. Copy, cut, and paste (`Ctrl/Cmd+C·X·V`) and undo (`Ctrl/Cmd+Z`, add `Shift` to redo) are supported. Set a range with the `[ ]` handles beside the playhead, then press `Del` to delete it and leave a gap or `Alt+X` to delete it and close the gap. Clips and the playhead snap to clip edges; hold `Alt` to turn snapping off.
 - Select video, images, and shapes directly in the program monitor to move, resize, crop, and rotate them. Multi-select canvas objects with `Shift`+click or `Ctrl/Cmd`+click to align them (left, horizontal center, right, top, vertical middle, bottom) or distribute horizontal and vertical spacing evenly (3+ objects). Choose a `2×2`, `3×3`, `4×4`, or `5×5` canvas snap grid (always keeping the center line) with a toggleable dashed overlay; moving, resizing, and cropping all snap to the grid (hold `Alt` to disable temporarily). Position and scale keyframes, Morph (smooth interpolation between start and end states), fade in and out, and Reset Transform are available.
@@ -24,7 +24,7 @@ CapStudio is a screen recorder and video editor for Windows and macOS. Record yo
 
 ## Export
 
-Exports H.264/AAC MP4. Choose the resolution, frame rate (30, 25, 24, or 15 fps), video quality, audio quality (or no audio), a maximum file size, and GPU encoding. Press **Stop** during an export to cancel it; no partial file is left behind.
+Exports H.264/AAC MP4. Pick a built-in preset (Original high quality, 1080p standard, 720p light, Up to 100 MB, 480p smallest) or one you saved to fill in the settings at once; the last preset used is selected next time. Choose the resolution, frame rate (30, 25, 24, or 15 fps), video quality, audio quality (or no audio), a maximum file size, and GPU encoding. Press **Stop** during an export to cancel it; no partial file is left behind.
 
 ## Screen recording
 
