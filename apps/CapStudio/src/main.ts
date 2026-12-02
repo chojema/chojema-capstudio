@@ -46,6 +46,7 @@ const messages = defineMessages({
     transitions: "화면 전환", shapeSettings: "도형 설정", defaultText: "텍스트", transitionSettings: "전환 설정", transitionOutSettings: "종료 전환 설정", removeTransition: "전환 제거", secondsShort: "초", resizeTimeline: "작업 영역과 타임라인 높이 조절", shapesHelp: "도형을 타임라인이나 화면으로 끌어 놓거나 눌러서 재생 헤드 위치에 넣으세요. 설정은 오른쪽 패널에서 바꿉니다.", transitionsHelp: "전환을 맞닿은 두 클립 사이로 끌거나, 단일 클립의 앞부분 또는 뒷부분에 놓으세요. 클립을 선택한 뒤 눌러도 적용됩니다.", transitionKind: "전환 효과", transitionNone: "없음", transitionLength: "전환 길이(초)", transitionHint: "전환은 맞닿은 두 클립 사이나 단일 클립의 앞·뒤쪽에 놓으세요.", transitionApplied: "{name} 전환을 적용했습니다({length}). 길이는 전환 표시를 눌러 오른쪽 패널에서 바꿀 수 있습니다.", transition_fade: "페이드", transition_fadeblack: "검은 화면 페이드", transition_wipeleft: "닦아내기", transition_slideleft: "밀어내기", transition_circleopen: "모양", transition_dissolve: "디졸브", transition_zoomin: "확대",
     transition_split: "나누기", transition_reveal: "드러내기", transition_cut: "잘라내기", transition_randomBar: "임의 막대", transition_uncover: "걷어내기", transition_cover: "덮기", transition_flash: "섬광", transition_fallOver: "넘어지기", transition_drape: "휘장", transition_curtains: "커튼", transition_wind: "바람", transition_prestige: "프레스티지", transition_fracture: "깨뜨리기", transition_crush: "구기기", transition_peelOff: "벗겨내기", transition_pageCurlDouble: "페이지 넘기기", transition_airplane: "종이비행기", transition_origami: "종이접기", transition_checker: "바둑판", transition_blinds: "블라인드", transition_clock: "시계", transition_ripple: "물결", transition_honeycomb: "벌집", transition_glitter: "반짝이", transition_vortex: "소용돌이", transition_shred: "조각내기", transition_switch: "바꾸기", transition_flip: "뒤집기", transition_gallery: "갤러리", transition_cube: "큐브", transition_doors: "문", transition_box: "상자", transition_comb: "빗살", transition_random: "임의", transition_pan: "이동", transition_ferris: "회전 관람차", transition_conveyor: "컨베이어", transition_rotate: "회전", transition_window: "창", transition_orbit: "궤도", transition_flythrough: "날아 지나가기", transitionOption_l: "왼쪽으로", transitionOption_r: "오른쪽으로", transitionOption_u: "위로", transitionOption_d: "아래로", transitionOption_lu: "왼쪽 위로", transitionOption_ru: "오른쪽 위로", transitionOption_ld: "왼쪽 아래로", transitionOption_rd: "오른쪽 아래로", transitionOption_vertOut: "세로 바깥쪽", transitionOption_vertIn: "세로 안쪽", transitionOption_horzOut: "가로 바깥쪽", transitionOption_horzIn: "가로 안쪽", transitionOption_smoothlyLeft: "부드럽게 왼쪽으로", transitionOption_smoothlyRight: "부드럽게 오른쪽으로", transitionOption_blackLeft: "검은 화면 거쳐 왼쪽으로", transitionOption_blackRight: "검은 화면 거쳐 오른쪽으로", transitionOption_plain: "바로", transitionOption_throughBlack: "검은 화면 거쳐", transitionOption_vert: "세로", transitionOption_horz: "가로", transitionOption_circle: "원", transitionOption_diamond: "마름모", transitionOption_plus: "십자", transitionOption_in: "안으로", transitionOption_out: "밖으로", transitionOption_singleL: "한 장 왼쪽으로", transitionOption_singleR: "한 장 오른쪽으로", transitionOption_clockwise: "시계 방향", transitionOption_counterClockwise: "시계 반대 방향", transitionOption_wedge: "부채꼴", transitionOption_center: "가운데", transitionOption_hexL: "육각형 왼쪽으로", transitionOption_hexR: "육각형 오른쪽으로", transitionOption_hexU: "육각형 위로", transitionOption_hexD: "육각형 아래로", transitionOption_stripsIn: "띠 안으로", transitionOption_stripsOut: "띠 밖으로", transitionOption_particlesIn: "입자 안으로", transitionOption_particlesOut: "입자 밖으로", transitionOption_rotate: "회전", transitionOption_inBounce: "안으로 튕기기", transitionOption_outBounce: "밖으로 튕기기", transitionGroup_subtle: "은은한 효과", transitionGroup_exciting: "화려한 효과", transitionGroup_dynamic: "동적 효과", transitionOption: "효과 옵션",
     tabEffects: "효과", effectsHelp: "효과를 타임라인의 클립으로 끌어 놓으세요. 클립을 선택한 뒤 눌러도 적용됩니다.", audioFadeIn: "오디오 페이드 인", audioFadeOut: "오디오 페이드 아웃", denoise: "잡음 제거", audioFadeInSeconds: "오디오 페이드 인(초)", audioFadeOutSeconds: "오디오 페이드 아웃(초)", effectNeedsAudio: "오디오가 있는 클립에만 적용할 수 있습니다.", effectNeedsVisual: "영상, 이미지 또는 도형 클립에 적용하세요.", effectApplied: "효과를 적용했습니다.", effectHint: "효과를 클립으로 끌어 놓거나 클립을 먼저 선택하세요.", denoiseExport: "잡음 제거는 MP4 내보내기에 적용됩니다.", layerMask: "레이어 마스크", maskMode: "마스크 방식", maskNone: "사용 안 함", maskAlpha: "알파", maskAlphaInvert: "알파 반전", maskLuminosity: "밝기", maskLuminosityInvert: "밝기 반전", layerMaskHelp: "이 클립을 마스크로 사용해 아래 트랙을 가려 보이게 합니다. 위치·크기·회전·모핑 애니메이션과 함께 쓸 수 있습니다.", clipHead: "클립 처음으로", clipTail: "클립 끝으로",
+    previousClipPoint: "이전 클립 지점으로", nextClipPoint: "다음 클립 지점으로",
     morph: "모핑", morphHint: "모핑을 영상, 이미지 또는 도형 클립 위에 놓으세요.", morphLength: "모핑 길이(초)",
     morphPoint: "변형 지점", removeMorph: "모핑 제거", removeMorphPoint: "변형 지점 제거",
     camtasiaMorph: "모핑은 CapStudio 프로젝트와 MP4에 적용됩니다.",
@@ -64,10 +65,10 @@ const messages = defineMessages({
     copyClip: "클립 복사", cutClip: "클립 오려두기", pasteClip: "클립 붙여넣기", clipCopied: "클립을 복사했습니다.", clipCut: "클립을 오려두었습니다.", clipPasted: "클립을 붙여넣었습니다.", clipsSelected: "클립 {count}개를 선택했습니다.",
     replaceClipTitle: "클립 대체 방식", replaceFromStart: "처음 위치 기준 대체", replaceFromStartDesc: "기존 시작 위치와 길이에 맞춰 앞부분부터 채웁니다.", replaceFromEnd: "마지막 위치 기준 대체", replaceFromEndDesc: "기존 끝 위치에 맞춰 뒷부분부터 채웁니다.", replaceRipple: "새 클립 길이 그대로 대체", replaceRippleDesc: "새 길이를 반영하고 뒤쪽 클립을 자동으로 밀거나 당깁니다.", replaceKeepEffects: "기존 변형·전환·효과 유지", clipReplaced: "클립을 대체했습니다.",
     ready: "준비", importing: "미디어를 분석하는 중…", saved: "프로젝트 저장 완료", exporting: "MP4를 렌더링하는 중…",
-    exportChoosePath: "저장 위치를 선택하세요.", exportPass: "{attempt}회차 렌더링 중", exportVerifying: "파일 크기를 확인하는 중…", exportWriting: "파일을 저장하는 중…", exportBelowTarget: "이 영상은 지정한 크기보다 작은 용량으로 저장됐습니다.",
-    exported: "내보내기 완료", exportTitle: "MP4 내보내기", exportResolution: "해상도", exportOriginal: "원본", exportFps: "초당 프레임 수", exportQuality: "화질", qualityHigh: "높음", qualityMedium: "보통", qualityLow: "낮음", exportAudio: "음질(AAC)", exportMute: "소리 없음", exportLimit: "최대 파일 크기 지정", exportSize: "최대 크기(MB)", exportLimitHelp: "해상도를 유지하고 지정 용량 안에서 가능한 한 가깝게 인코딩합니다. 필요한 경우 초당 프레임 수와 음질을 조정합니다.", exportGpu: "GPU 가속 사용", exportGpuChecking: "GPU 가속 사용(확인 중)", exportGpuNone: "GPU 가속 사용(사용 가능한 GPU 인코더 없음)", exportAdjusted: "크기에 맞추려고 {fps} fps, 음질 {audio} kbps로 조정했습니다.", exportFallback: "지정 용량에 맞추기 위해 CPU로 다시 인코딩했습니다.", invalid: "다른 클립과 겹치거나 원본 범위를 벗어났습니다.", opened: "프로젝트를 열었습니다.",
+    exportChoosePath: "저장 위치를 선택하세요.", exportPass: "{attempt}회차 렌더링 중", exportRecompressing: "영상 재압축 중({attempt}회차)", exportVerifying: "파일 크기를 확인하는 중…", exportWriting: "파일을 저장하는 중…",
+    exported: "내보내기 완료", exportTitle: "MP4 내보내기", exportResolution: "해상도", exportOriginal: "원본", exportFps: "초당 프레임 수", exportQuality: "화질", qualityHigh: "높음", qualityMedium: "보통", qualityLow: "낮음", exportAudio: "음질(AAC)", exportMute: "소리 없음", exportLimit: "최대 파일 크기 지정", exportSize: "최대 크기(MB)", exportLimitHelp: "해상도를 유지하며 한도 안에 들어온 첫 결과를 저장합니다. 필요한 경우 초당 프레임 수와 음질을 조정합니다.", exportGpu: "GPU 가속 사용", exportGpuChecking: "GPU 가속 사용(확인 중)", exportGpuNone: "GPU 가속 사용(사용 가능한 GPU 인코더 없음)", exportAdjusted: "크기에 맞추려고 {fps} fps, 음질 {audio} kbps로 조정했습니다.", exportFallback: "지정 용량에 맞추기 위해 CPU로 다시 인코딩했습니다.", invalid: "다른 클립과 겹치거나 원본 범위를 벗어났습니다.", opened: "프로젝트를 열었습니다.",
     discard: "저장하지 않은 변경 사항이 있습니다. 저장하시겠습니까?", dontSave: "저장 안 함", cancel: "취소", missing: "원본 파일을 찾을 수 없습니다.",
-    previewFailed: "이 파일은 시스템 미리보기에서 재생할 수 없습니다.", recorderTitle: "화면 녹화",
+    previewFailed: "이 파일은 시스템 미리보기에서 재생할 수 없습니다.", previewCutTimeout: "다음 클립을 불러오지 못해 재생을 멈췄습니다.", recorderTitle: "화면 녹화",
     recordHelp: "화면과 선택한 항목을 별도 트랙으로 기록해 하나의 녹화 묶음으로 저장합니다.",
     systemAudio: "시스템 오디오", microphone: "마이크", cursorEvents: "커서 움직임과 클릭",
     captureTarget: "녹화 범위", captureWindow: "앱 창", monitor: "모니터", captureAll: "모든 모니터",
@@ -120,6 +121,7 @@ const messages = defineMessages({
     transitions: "Transitions", shapeSettings: "Shape settings", defaultText: "Text", transitionSettings: "Transition settings", transitionOutSettings: "Ending transition settings", removeTransition: "Remove transition", secondsShort: "s", resizeTimeline: "Resize workspace and timeline", shapesHelp: "Drag a shape onto the timeline or the canvas, or press it to add it at the playhead. Change it in the right panel.", transitionsHelp: "Drag a transition across two touching clips, or onto the front or back of a single clip. You can also select a clip and click a transition.", transitionKind: "Transition", transitionNone: "None", transitionLength: "Transition length (s)", transitionHint: "Drop a transition across two touching clips or on the front or back of a clip.", transitionApplied: "{name} transition applied ({length}). Select the transition marker to change it in the right panel.", transition_fade: "Fade", transition_fadeblack: "Fade through black", transition_wipeleft: "Wipe", transition_slideleft: "Push", transition_circleopen: "Shape", transition_dissolve: "Dissolve", transition_zoomin: "Zoom",
     transition_split: "Split", transition_reveal: "Reveal", transition_cut: "Cut", transition_randomBar: "Random Bars", transition_uncover: "Uncover", transition_cover: "Cover", transition_flash: "Flash", transition_fallOver: "Fall Over", transition_drape: "Drape", transition_curtains: "Curtains", transition_wind: "Wind", transition_prestige: "Prestige", transition_fracture: "Fracture", transition_crush: "Crush", transition_peelOff: "Peel Off", transition_pageCurlDouble: "Page Curl", transition_airplane: "Airplane", transition_origami: "Origami", transition_checker: "Checkerboard", transition_blinds: "Blinds", transition_clock: "Clock", transition_ripple: "Ripple", transition_honeycomb: "Honeycomb", transition_glitter: "Glitter", transition_vortex: "Vortex", transition_shred: "Shred", transition_switch: "Switch", transition_flip: "Flip", transition_gallery: "Gallery", transition_cube: "Cube", transition_doors: "Doors", transition_box: "Box", transition_comb: "Comb", transition_random: "Random", transition_pan: "Pan", transition_ferris: "Ferris Wheel", transition_conveyor: "Conveyor", transition_rotate: "Rotate", transition_window: "Window", transition_orbit: "Orbit", transition_flythrough: "Fly Through", transitionOption_l: "To left", transitionOption_r: "To right", transitionOption_u: "Up", transitionOption_d: "Down", transitionOption_lu: "Up-left", transitionOption_ru: "Up-right", transitionOption_ld: "Down-left", transitionOption_rd: "Down-right", transitionOption_vertOut: "Vertical out", transitionOption_vertIn: "Vertical in", transitionOption_horzOut: "Horizontal out", transitionOption_horzIn: "Horizontal in", transitionOption_smoothlyLeft: "Smoothly left", transitionOption_smoothlyRight: "Smoothly right", transitionOption_blackLeft: "Through black, left", transitionOption_blackRight: "Through black, right", transitionOption_plain: "Instant", transitionOption_throughBlack: "Through black", transitionOption_vert: "Vertical", transitionOption_horz: "Horizontal", transitionOption_circle: "Circle", transitionOption_diamond: "Diamond", transitionOption_plus: "Plus", transitionOption_in: "In", transitionOption_out: "Out", transitionOption_singleL: "Single left", transitionOption_singleR: "Single right", transitionOption_clockwise: "Clockwise", transitionOption_counterClockwise: "Counterclockwise", transitionOption_wedge: "Wedge", transitionOption_center: "Center", transitionOption_hexL: "Hexagons left", transitionOption_hexR: "Hexagons right", transitionOption_hexU: "Hexagons up", transitionOption_hexD: "Hexagons down", transitionOption_stripsIn: "Strips in", transitionOption_stripsOut: "Strips out", transitionOption_particlesIn: "Particles in", transitionOption_particlesOut: "Particles out", transitionOption_rotate: "Rotate", transitionOption_inBounce: "In with bounce", transitionOption_outBounce: "Out with bounce", transitionGroup_subtle: "Subtle", transitionGroup_exciting: "Exciting", transitionGroup_dynamic: "Dynamic content", transitionOption: "Effect option",
     tabEffects: "Effects", effectsHelp: "Drag an effect onto a timeline clip, or select a clip and press the effect.", audioFadeIn: "Audio fade in", audioFadeOut: "Audio fade out", denoise: "Noise reduction", audioFadeInSeconds: "Audio fade in (s)", audioFadeOutSeconds: "Audio fade out (s)", effectNeedsAudio: "This effect needs a clip with audio.", effectNeedsVisual: "Apply this to a video, image, or shape clip.", effectApplied: "Effect applied.", effectHint: "Drag the effect onto a clip, or select a clip first.", denoiseExport: "Noise reduction is applied to MP4 exports.", layerMask: "Layer Mask", maskMode: "Mask mode", maskNone: "Off", maskAlpha: "Alpha", maskAlphaInvert: "Alpha invert", maskLuminosity: "Luminosity", maskLuminosityInvert: "Luminosity invert", layerMaskHelp: "Uses this clip as a mask for lower tracks. Works with position, scale, rotation, and morph animations.", clipHead: "Go to clip start", clipTail: "Go to clip end",
+    previousClipPoint: "Go to previous clip point", nextClipPoint: "Go to next clip point",
     morph: "Morph", morphHint: "Drop Morph on a video, image, or shape clip.", morphLength: "Morph duration (s)",
     morphPoint: "Morph point", removeMorph: "Remove morph", removeMorphPoint: "Remove point",
     camtasiaMorph: "Morph is applied to CapStudio projects and MP4 exports.",
@@ -138,10 +140,10 @@ const messages = defineMessages({
     copyClip: "Copy clip", cutClip: "Cut clip", pasteClip: "Paste clip", clipCopied: "Clip copied.", clipCut: "Clip cut.", clipPasted: "Clip pasted.", clipsSelected: "{count} clips selected.",
     replaceClipTitle: "Replace clip", replaceFromStart: "Replace from start", replaceFromStartDesc: "Match start and duration from the head of the new clip.", replaceFromEnd: "Replace from end", replaceFromEndDesc: "Align the end of the new clip to the existing end.", replaceRipple: "Ripple replace (full length)", replaceRippleDesc: "Use the full new duration and shift later clips on the track.", replaceKeepEffects: "Keep transform, transitions, and effects", clipReplaced: "Clip replaced.",
     ready: "Ready", importing: "Analyzing media…", saved: "Project saved", exporting: "Rendering MP4…",
-    exportChoosePath: "Choose where to save the file.", exportPass: "Rendering pass {attempt}", exportVerifying: "Checking file size…", exportWriting: "Saving the file…", exportBelowTarget: "This video was saved below the requested size.",
-    exported: "Export complete", exportTitle: "Export MP4", exportResolution: "Resolution", exportOriginal: "original", exportFps: "Frame rate", exportQuality: "Quality", qualityHigh: "High", qualityMedium: "Medium", qualityLow: "Low", exportAudio: "Audio (AAC)", exportMute: "No audio", exportLimit: "Limit file size", exportSize: "Maximum size (MB)", exportLimitHelp: "Targets the largest feasible file within the limit at the selected resolution. The frame rate and audio bitrate may be adjusted.", exportGpu: "Use GPU acceleration", exportGpuChecking: "Use GPU acceleration (checking)", exportGpuNone: "Use GPU acceleration (no GPU encoder available)", exportAdjusted: "Adjusted to {fps} fps and {audio} kbps audio to fit the size.", exportFallback: "The CPU re-encoded the video to fit the size target.", invalid: "The clip overlaps another clip or exceeds its source bounds.", opened: "Project opened.",
+    exportChoosePath: "Choose where to save the file.", exportPass: "Rendering pass {attempt}", exportRecompressing: "Recompressing video (pass {attempt})", exportVerifying: "Checking file size…", exportWriting: "Saving the file…",
+    exported: "Export complete", exportTitle: "Export MP4", exportResolution: "Resolution", exportOriginal: "original", exportFps: "Frame rate", exportQuality: "Quality", qualityHigh: "High", qualityMedium: "Medium", qualityLow: "Low", exportAudio: "Audio (AAC)", exportMute: "No audio", exportLimit: "Limit file size", exportSize: "Maximum size (MB)", exportLimitHelp: "Saves the first result that fits the limit at the selected resolution. The frame rate and audio bitrate may be adjusted.", exportGpu: "Use GPU acceleration", exportGpuChecking: "Use GPU acceleration (checking)", exportGpuNone: "Use GPU acceleration (no GPU encoder available)", exportAdjusted: "Adjusted to {fps} fps and {audio} kbps audio to fit the size.", exportFallback: "The CPU re-encoded the video to fit the size target.", invalid: "The clip overlaps another clip or exceeds its source bounds.", opened: "Project opened.",
     discard: "You have unsaved changes. Save them?", dontSave: "Don't Save", cancel: "Cancel", missing: "The original file could not be found.",
-    previewFailed: "This file cannot be played in the system preview.", recorderTitle: "Screen recording",
+    previewFailed: "This file cannot be played in the system preview.", previewCutTimeout: "Playback stopped because the next clip could not be loaded.", recorderTitle: "Screen recording",
     recordHelp: "Save the screen and selected tracks in one recording bundle.",
     systemAudio: "System audio", microphone: "Microphone", cursorEvents: "Cursor movement and clicks",
     captureTarget: "Recording area", captureWindow: "App window", monitor: "Monitor", captureAll: "All monitors",
@@ -230,7 +232,26 @@ type Drag = { type: "media"; media: Media } | { type: "group"; id: string } | { 
 let drag: (Drag & { source: HTMLElement; pointer: number; x: number; y: number; active: boolean }) | undefined;
 let suppressDragClick = false;
 let rows: HTMLElement[] = [];
-let layers: { video: HTMLVideoElement; image: HTMLImageElement; audio: HTMLAudioElement; fx: HTMLElement; ring: HTMLElement }[] = [];
+type PreparedCut = {
+  frame: number;
+  media: Media;
+  href: string;
+  position: number;
+  rate: number;
+  kind: "video" | "audio" | "image";
+  node: HTMLVideoElement | HTMLAudioElement | HTMLImageElement;
+  imageState?: "ready" | "failed";
+};
+type PreviewLayer = {
+  video: HTMLVideoElement;
+  image: HTMLImageElement;
+  audio: HTMLAudioElement;
+  fx: HTMLElement;
+  ring: HTMLElement;
+  cut?: PreparedCut;
+};
+let layers: PreviewLayer[] = [];
+let cutWaitStarted: number | undefined;
 let holds: { video: HTMLVideoElement; image: HTMLImageElement }[] = [];
 let nativeMedia: HTMLMediaElement[] = [];
 function defaultTrack() { return project.muted.length - 1; }
@@ -893,6 +914,7 @@ function startMarquee(event: PointerEvent) {
 function syncTracks() {
   if (rows.length === project.muted.length) return;
   nativeMedia.forEach(clearPlayer);
+  layers.forEach(discardPreparedCut);
   rows.forEach(row => row.remove());
   document.querySelectorAll(".track-label, .preview-layer, .preview-hold").forEach(node => node.remove());
   const labels = document.querySelector(".track-labels")!;
@@ -1396,8 +1418,8 @@ function updateControls() {
   button("save-keyframe").disabled = playing || !clip || playhead < clip.start || playhead >= clip.start + clip.length;
   button("play").disabled = !shownDuration();
   button("play").classList.toggle("playing", playing);
-  for (const [id, label] of [["first", "first"], ["clip-head", "clipHead"], ["back", "back"], ["play", playing ? "pause" : "play"],
-    ["forward", "forward"], ["clip-tail", "clipTail"], ["last", "last"]] as [string, Key][]) {
+  for (const [id, label] of [["first", "first"], ["clip-head", "previousClipPoint"], ["back", "back"], ["play", playing ? "pause" : "play"],
+    ["forward", "forward"], ["clip-tail", "nextClipPoint"], ["last", "last"]] as [string, Key][]) {
     button(id).title = t(label);
     button(id).setAttribute("aria-label", t(label));
   }
@@ -1997,7 +2019,7 @@ function playMedia(player: HTMLMediaElement, media: Media, position: number, vol
     const target = clamp(position, 0, Number.isFinite(player.duration) ? Math.max(0, player.duration - 0.017) : position);
     if (Math.abs(player.currentTime - target) > (force ? 0.014 : 0.19)) player.currentTime = target;
   }
-  if (playing && !paused && player.paused && player.readyState >= 2) void player.play().catch(() => undefined);
+  if (playing && cutWaitStarted === undefined && !paused && player.paused && player.readyState >= 2) void player.play().catch(() => undefined);
   if ((!playing || paused) && !player.paused) player.pause();
 }
 
@@ -2456,6 +2478,92 @@ function sourceSeconds(clip: Clip, frame: number) {
   return (clip.sourceIn + sourceSpan(clip, frame - clip.start)) / FPS;
 }
 
+function usesPreviewAudio(clip: Clip | undefined, media: Media, showVideo: boolean, playAudio: boolean) {
+  return playAudio && ((clip ? clipKind(clip, media) : media.kind) === "audio" || (!showVideo && (!clip || clipAudio(clip, media))));
+}
+
+function cutMediaKind(clip: Clip, media: Media, showVideo: boolean, playAudio: boolean): PreparedCut["kind"] | undefined {
+  if (usesPreviewAudio(clip, media, showVideo, playAudio)) return "audio";
+  if (!showVideo || clipKind(clip, media) === "audio") return;
+  if (media.kind === "video") return "video";
+  if (isStill(media.kind)) return "image";
+}
+
+function discardPreparedCut(layer: PreviewLayer) {
+  const cut = layer.cut;
+  if (!cut) return;
+  layer.cut = undefined;
+  if (cut.node instanceof HTMLMediaElement) clearPlayer(cut.node);
+  else cut.node.removeAttribute("src");
+}
+
+function prepareNextCut(layer: PreviewLayer, clip: Clip | undefined, media: Media | undefined, showVideo: boolean, playAudio: boolean) {
+  const next = clip && nextClip(clip);
+  const incoming = next && findMedia(next.mediaId);
+  // Centered transitions already draw the incoming source before the cut.
+  if (!clip || !next || !incoming || incoming.missing || next.transition) {
+    discardPreparedCut(layer);
+    return;
+  }
+  const kind = cutMediaKind(next, incoming, showVideo, playAudio);
+  const position = sourceSeconds(next, next.start);
+  const rate = clipSpeed(next);
+  const continuous = media && !media.missing && media.path === incoming.path && cutMediaKind(clip, media, showVideo, playAudio) === kind
+    && (kind === "image" ? media.kind === incoming.kind && media.objectPng === incoming.objectPng : position === sourceSeconds(clip, next.start));
+  if (!kind || continuous) {
+    discardPreparedCut(layer);
+    return;
+  }
+  const href = kind === "image" && incoming.kind === "object" ? objectImage(incoming) : url(incoming.path);
+  const saved = layer.cut;
+  if (saved?.frame === next.start && saved.kind === kind && saved.href === href && saved.position === position && saved.rate === rate) return;
+  discardPreparedCut(layer);
+  if (kind === "image") {
+    const node = element("img");
+    node.alt = "";
+    node.draggable = false;
+    const cut: PreparedCut = { frame: next.start, media: incoming, href, position, rate, kind, node };
+    layer.cut = cut;
+    node.src = href;
+    void node.decode().then(() => { cut.imageState = "ready"; }, () => { cut.imageState = "failed"; });
+  } else {
+    const node = element(kind);
+    node.preload = "auto";
+    node.muted = true;
+    if (node instanceof HTMLVideoElement) node.playsInline = true;
+    layer.cut = { frame: next.start, media: incoming, href, position, rate, kind, node };
+    playMedia(node, incoming, position, 0, true, true, rate);
+  }
+}
+
+function preparedCutState(cut: PreparedCut) {
+  const { node, media, position, rate } = cut;
+  if (node instanceof HTMLImageElement) return cut.imageState;
+  if (node.error) return "failed";
+  playMedia(node, media, position, 0, true, true, rate);
+  return node.readyState >= 2 && !node.seeking ? "ready" : undefined;
+}
+
+function takePreparedCut(layer: PreviewLayer) {
+  const cut = layer.cut!;
+  const previous = layer[cut.kind];
+  const node = cut.node;
+  if (node instanceof HTMLVideoElement) layer.video = node;
+  else if (node instanceof HTMLAudioElement) layer.audio = node;
+  else {
+    layer.image = node;
+    node.onload = () => { if (!node.hidden && !playing) refreshCanvasSelection(); };
+  }
+  if (previous instanceof HTMLMediaElement && node instanceof HTMLMediaElement) {
+    clearPlayer(previous);
+    node.muted = false;
+    nativeMedia[nativeMedia.indexOf(previous)] = node;
+    watchPlayer(node);
+  }
+  previous.replaceWith(node);
+  layer.cut = undefined;
+}
+
 /** Moves the preview stage like the export camera; editing a zoom region shows the full canvas instead. */
 function applyZoom(frame: number | undefined) {
   const canvas = canvasSize();
@@ -2594,14 +2702,20 @@ function updateViewer(force: boolean) {
     const item = source ? (track === defaultTrack() ? source : undefined) : findMedia(clip?.mediaId);
     const position = clip ? sourceSeconds(clip, frame) : frame / FPS;
     const gain = clip && playAudio ? clip.volume / 100 * audioFade(clip, frame) : 0;
-    const { audio, video } = layers[track];
+    const layer = layers[track];
+    const { audio, video } = layer;
     const isAudioClip = item && (clip ? clipKind(clip, item) === "audio" : item.kind === "audio");
-    const playViaAudio = Boolean(item && !item.missing && playAudio && (isAudioClip || (!showVideo && (!clip || clipAudio(clip, item)))));
-    if (playViaAudio && item) playMedia(audio, item, position, gain, force, false, clip ? clipSpeed(clip) : 1);
+    if (item && !item.missing && usesPreviewAudio(clip, item, showVideo, playAudio)) {
+      playMedia(audio, item, position, gain, force, false, clip ? clipSpeed(clip) : 1);
+    }
     else clearPlayer(audio);
     video.muted = !playAudio || clip?.stream === "video";
     visible = showLayer(track, isAudioClip || !showVideo ? undefined : item, position, gain, force, clip, frame) || visible;
     styleTransition(track, source || !showVideo ? undefined : clip, frame, force);
+    if (playing && !source) {
+      prepareNextCut(layer, clip, item, showVideo, playAudio);
+      if (layer.cut) preparedCutState(layer.cut);
+    }
   }
   applyZoom(source ? undefined : frame);
   renderMaskedPreview(frame, Boolean(source));
@@ -2619,7 +2733,9 @@ function updateViewer(force: boolean) {
   const clip = selectedClip();
   button("reset-transform").disabled = busy || !hasTransform(clip);
   button("split").disabled = !clip || playhead <= clip.start || playhead >= clip.start + clip.length;
-  button("clip-head").disabled = button("clip-tail").disabled = Boolean(source) || !clipNavigationTarget();
+  const { previous, next } = clipNavigationStops();
+  button("clip-head").disabled = previous === undefined;
+  button("clip-tail").disabled = next === undefined;
 }
 
 function keepPlayheadVisible(x: number) {
@@ -2687,8 +2803,10 @@ function seek(frame: number) {
 
 function stop() {
   playing = false;
+  cutWaitStarted = undefined;
   cancelAnimationFrame(frameRequest);
   nativeMedia.forEach((player) => player.pause());
+  layers.forEach(discardPreparedCut);
   updateControls();
 }
 
@@ -2697,15 +2815,54 @@ function play() {
   const end = shownDuration();
   if (!end) return;
   if (currentHead() >= end) setHead(0);
-  const start = performance.now() - currentHead() * 1000 / FPS;
+  let start = performance.now() - currentHead() * 1000 / FPS;
+  let firstFrameAfterCut: number | undefined;
   playing = true;
   updateControls();
   updateViewer(true);
   function tick(now: number) {
-    const frame = Math.min(end, Math.floor((now - start) * FPS / 1000));
+    let frame = Math.min(end, Math.floor((now - start) * FPS / 1000));
+    const wasWaiting = cutWaitStarted !== undefined;
+    // A media device can delay the callback after a cut even after its data is ready.
+    if (firstFrameAfterCut !== undefined && frame >= firstFrameAfterCut) {
+      if (frame > firstFrameAfterCut) {
+        frame = firstFrameAfterCut;
+        start = now - frame * 1000 / FPS;
+      }
+      firstFrameAfterCut = undefined;
+    }
+    let cutFrame = Infinity;
+    for (const { cut } of layers) if (cut) cutFrame = Math.min(cutFrame, cut.frame);
+    if (frame >= cutFrame) {
+      const due = layers.filter(layer => layer.cut?.frame === cutFrame);
+      const states = due.map(layer => preparedCutState(layer.cut!));
+      if (!states.every(state => state === "ready")) {
+        if (cutWaitStarted === undefined) {
+          cutWaitStarted = now;
+          nativeMedia.forEach(player => player.pause());
+          setHead(cutFrame - 1);
+          updateViewer(true);
+        }
+        if (states.includes("failed") || now - cutWaitStarted >= 10_000) {
+          stop();
+          updateViewer(true);
+          status(t(states.includes("failed") ? "previewFailed" : "previewCutTimeout"), true);
+        } else frameRequest = requestAnimationFrame(tick);
+        return;
+      }
+      due.forEach(takePreparedCut);
+      if (wasWaiting || frame > cutFrame) start = now - cutFrame * 1000 / FPS;
+      cutWaitStarted = undefined;
+      frame = cutFrame;
+      firstFrameAfterCut = cutFrame + 1;
+    } else if (cutWaitStarted !== undefined) {
+      start = now - currentHead() * 1000 / FPS;
+      cutWaitStarted = undefined;
+      frame = currentHead();
+    }
     setHead(frame);
     if (frame === end) stop();
-    updateViewer(frame === end);
+    updateViewer(frame === end || wasWaiting);
     if (playing) frameRequest = requestAnimationFrame(tick);
   }
   frameRequest = requestAnimationFrame(tick);
@@ -3349,7 +3506,7 @@ const exportBar = el<HTMLProgressElement>("export-progress-bar");
 exportProgressDialog.oncancel = event => event.preventDefault();
 button("export-stop").onclick = () => void invoke("cancel_task");
 type ExportProgress =
-  | { phase: "rendering"; attempt: number; percent: number; encoder: string }
+  | { phase: "rendering"; attempt: number; percent: number; encoder: string; recompressing: boolean }
   | { phase: "checking" | "saving" };
 
 function updateExportProgress(event: ExportProgress) {
@@ -3358,7 +3515,8 @@ function updateExportProgress(event: ExportProgress) {
   if (event.phase === "rendering") {
     exportBar.value = event.percent;
     el("export-progress-percent").textContent = event.percent + "%";
-    el("export-progress-status").textContent = t("exportPass").replace("{attempt}", String(event.attempt)) + " · " + event.encoder;
+    const label = event.recompressing ? "exportRecompressing" : "exportPass";
+    el("export-progress-status").textContent = t(label).replace("{attempt}", String(event.attempt)) + " · " + event.encoder;
   } else {
     exportBar.value = 100;
     el("export-progress-percent").textContent = "100%";
@@ -3457,7 +3615,6 @@ el<HTMLFormElement>("export-form").onsubmit = (event) => {
       notes.push(t("exportAdjusted").replace("{fps}", String(result.fps)).replace("{audio}", String(result.audioKbps)));
     }
     if (result.cpuFallback) notes.push(t("exportFallback"));
-    if (options.targetMb && result.bytes < options.targetMb * 950_000) notes.push(t("exportBelowTarget"));
     status([t("exported"), shownPath(result.path), (result.bytes / 1_000_000).toFixed(1) + " MB", result.width + " × " + result.height,
       result.fps + " fps", result.encoder].join(" · ") + (notes.length ? "\n" + notes.join(" ") : ""));
   }, t("exporting"));
@@ -3878,32 +4035,28 @@ el("time-grid").addEventListener("dblclick", (event) => {
   const frame = timelineFrame(event.clientX);
   if (range && frame >= range[0] && frame <= range[1]) clearRange();
 });
-// An explicit selection takes priority over the topmost clip under the playhead.
-function clipNavigationTarget() {
-  return selectedClip() ?? project.clips
-    .filter(clip => clip.start <= playhead && playhead < clip.start + clip.length)
-    .sort((a, b) => a.track - b.track)[0];
-}
-function clipStops(clip: Clip) {
-  const span = morphSpan(clip);
-  const points = [clip.start, clip.start + clip.length - 1];
-  if (span) points.push(clip.start + span.start, clip.start + span.end);
-  return [...new Set(points)].sort((a, b) => a - b);
-}
-function seekClipEdge(towardEnd: boolean) {
-  const clip = clipNavigationTarget();
-  if (!clip) return;
-  const start = clip.start;
-  const end = clip.start + clip.length - 1;
-  if (playhead < start || playhead > end) {
-    seek(towardEnd ? end : start);
-    return;
+function clipNavigationStops() {
+  let previous: number | undefined;
+  let next: number | undefined;
+  if (previewMedia()) return { previous, next };
+  for (const clip of project.clips) {
+    const points = [clip.start, clip.start + clip.length - 1];
+    const span = morphSpan(clip);
+    if (span) points.push(clip.start + span.start, clip.start + span.end);
+    for (const frame of points) {
+      if (frame < playhead && (previous === undefined || frame > previous)) previous = frame;
+      if (frame > playhead && (next === undefined || frame < next)) next = frame;
+    }
   }
-  const stops = clipStops(clip);
-  seek(towardEnd ? stops.find(frame => frame > playhead) ?? end : stops.filter(frame => frame < playhead).pop() ?? start);
+  return { previous, next };
 }
-button("clip-head").onclick = () => seekClipEdge(false);
-button("clip-tail").onclick = () => seekClipEdge(true);
+function seekClipPoint(forward: boolean) {
+  const { previous, next } = clipNavigationStops();
+  const frame = forward ? next : previous;
+  if (frame !== undefined) seek(frame);
+}
+button("clip-head").onclick = () => seekClipPoint(false);
+button("clip-tail").onclick = () => seekClipPoint(true);
 button("back").onclick = () => seek(currentHead() - 1);
 button("forward").onclick = () => seek(currentHead() + 1);
 button("last").onclick = () => seek(shownDuration());
@@ -4007,8 +4160,8 @@ button("add-track").onclick = () => {
   render();
 };
 function watchPlayer(player: HTMLMediaElement) {
-  player.addEventListener("loadedmetadata", () => updateViewer(true));
-  player.addEventListener("canplay", () => { if (playing) updateViewer(false); });
+  player.addEventListener("loadedmetadata", () => { if (player.isConnected && cutWaitStarted === undefined) updateViewer(true); });
+  player.addEventListener("canplay", () => { if (player.isConnected && playing && cutWaitStarted === undefined) updateViewer(false); });
   player.addEventListener("error", () => {
     const source = player.getAttribute("src");
     if (source && !previewErrors.has(source)) {

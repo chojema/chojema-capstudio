@@ -1,5 +1,5 @@
 //! Export settings: output size, frame rate, quality, audio bitrate, an optional size budget and the encoder.
-use crate::render::{FPS, Project, checked, command, render_with};
+use crate::render::{CANCELLED, FPS, Project, checked, command, render_with, run_with_progress};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
@@ -78,6 +78,10 @@ impl Encoding {
     }
 
     pub fn video_args(&self) -> Vec<String> {
+        self.video_args_with_cap(false)
+    }
+
+    fn video_args_with_cap(&self, cap_peak: bool) -> Vec<String> {
         let mut args = vec!["-c:v".to_string(), self.encoder.clone()];
         let kbps = match self.video {
             Rate::Crf(crf) => {
@@ -95,7 +99,12 @@ impl Encoding {
             "h264_amf" => args.extend(["-rc".into(), "vbr_peak".into()]),
             _ => {}
         }
-        args.extend(["-b:v".into(), rate(kbps), "-maxrate".into(), rate(kbps * 3 / 2), "-bufsize".into(), rate(kbps * 2)]);
+        let (peak, buffer) = if cap_peak {
+            (kbps, (f64::from(kbps) * RECOMPRESSION_BUFFER).ceil() as u32)
+        } else {
+            (kbps * 3 / 2, kbps * 2)
+        };
+        args.extend(["-b:v".into(), rate(kbps), "-maxrate".into(), rate(peak), "-bufsize".into(), rate(buffer)]);
         let format = if self.encoder == "h264_qsv" { "nv12" } else { "yuv420p" };
         args.extend(["-pix_fmt".into(), format.into()]);
         args
@@ -106,8 +115,9 @@ impl Encoding {
 const MIN_BITS_PER_PIXEL: f64 = 0.045;
 /// Share of the size budget given to audio and video streams; the rest covers MP4 overhead and rate overshoot.
 const BUDGET_SHARE: f64 = 0.985;
-const CLOSE_SHARE: f64 = 0.95;
 const MAX_VIDEO_KBPS: u32 = 800_000;
+/// Buffer duration in seconds for the capped bitrate used when recompressing.
+const RECOMPRESSION_BUFFER: f64 = 0.5;
 
 /// Turns user options into an encoding for a timeline of `seconds`, fitting a size budget when one is set.
 pub fn plan(options: &Options, canvas: (u32, u32), seconds: f64) -> Result<Encoding, String> {
@@ -170,27 +180,44 @@ pub struct Outcome {
     pub encoder: String,
     /// Encodes it took to fit the size budget.
     pub attempts: u32,
-    /// The hardware encoder could not hold the size budget, so libx264 produced the file.
+    /// The hardware encoder failed or exceeded the size budget, so libx264 produced the file.
     pub cpu_fallback: bool,
 }
 
 #[derive(Serialize)]
 #[serde(tag = "phase", rename_all = "camelCase")]
 pub enum Progress<'a> {
-    Rendering { attempt: u32, percent: u8, encoder: &'a str },
+    Rendering { attempt: u32, percent: u8, encoder: &'a str, recompressing: bool },
     Checking { attempt: u32 },
     Saving,
 }
 
+enum EncodeSource<'a> {
+    Timeline(&'a Project),
+    Composed { path: &'a Path, frames: u32 },
+}
+
 fn encode(
-    binary: &Path, project: &Project, output: &Path, encoding: &Encoding,
+    binary: &Path, source: EncodeSource<'_>, output: &Path, encoding: &Encoding,
     attempt: u32, notify: &mut impl FnMut(Progress<'_>),
 ) -> Result<u64, String> {
-    let mut report = |percent| notify(Progress::Rendering { attempt, percent, encoder: &encoding.encoder });
+    let recompressing = matches!(&source, EncodeSource::Composed { .. });
+    let mut report = |percent| notify(Progress::Rendering { attempt, percent, encoder: &encoding.encoder, recompressing });
     report(0);
-    render_with(binary, project, output, encoding, &mut report)?;
+    match source {
+        EncodeSource::Timeline(project) => render_with(binary, project, output, encoding, &mut report)?,
+        EncodeSource::Composed { path, frames } => {
+            let mut process = command(binary);
+            process.args(["-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-i"]).arg(path)
+                .args(["-map", "0:v:0", "-map", "0:a:0?", "-c:a", "copy", "-fps_mode", "passthrough"])
+                .args(encoding.video_args_with_cap(true)).args(["-movflags", "+faststart", "-f", "mp4"]);
+            run_with_progress(process.arg(output), frames, &mut report)?;
+        }
+    }
     notify(Progress::Checking { attempt });
-    std::fs::metadata(output).map(|metadata| metadata.len()).map_err(crate::error)
+    let bytes = std::fs::metadata(output).map_err(crate::error)?.len();
+    if bytes == 0 { return Err("The encoder produced an empty file.".into()); }
+    Ok(bytes)
 }
 
 fn outcome(encoding: &Encoding, bytes: u64, attempts: u32, cpu_fallback: bool) -> Outcome {
@@ -209,58 +236,51 @@ pub fn export(
     let seconds = f64::from(end) / f64::from(FPS);
     let canvas = project.dimensions().ok_or("Unknown export size.")?;
     let mut encoding = plan(options, canvas, seconds)?;
-    let (Some(target), Rate::Kbps(initial)) = (options.target_mb, encoding.video) else {
-        let bytes = encode(binary, project, output.path(), &encoding, 1, &mut notify)?;
-        return Ok(outcome(&encoding, bytes, 1, false));
+    let mut attempts = 1;
+    let hardware = encoding.encoder != "libx264";
+    let bytes = match encode(binary, EncodeSource::Timeline(project), output.path(), &encoding, attempts, &mut notify) {
+        Err(reason) if hardware && options.target_mb.is_some() && reason != CANCELLED => {
+            encoding.encoder = "libx264".into();
+            attempts += 1;
+            encode(binary, EncodeSource::Timeline(project), output.path(), &encoding, attempts, &mut notify)?
+        }
+        result => result?,
     };
+    let initial = outcome(&encoding, bytes, attempts, hardware && encoding.encoder == "libx264");
+    let Some(target) = options.target_mb else { return Ok(initial); };
     let limit = (target * 1_000_000.0) as u64;
-    let aim = limit as f64 * BUDGET_SHARE;
-    let close = (limit as f64 * CLOSE_SHARE) as u64;
+    fit_size(binary, output, encoding, end, limit, initial, &mut notify)
+}
+
+fn fit_size(
+    binary: &Path, output: &mut tempfile::NamedTempFile, mut encoding: Encoding, frames: u32,
+    limit: u64, initial: Outcome, notify: &mut impl FnMut(Progress<'_>),
+) -> Result<Outcome, String> {
+    if initial.bytes <= limit { return Ok(initial); }
+    let cpu_fallback = initial.cpu_fallback || encoding.encoder != "libx264";
+    encoding.encoder = "libx264".into();
     let folder = output.path().parent().ok_or("Missing output folder.")?;
     let mut candidate = tempfile::Builder::new().suffix(".mp4").tempfile_in(folder).map_err(crate::error)?;
-    let mut best: Option<Outcome> = None;
-    let mut attempts = 0;
-    let mut error = "The export could not be kept within the target size.".to_string();
-    let hardware = encoding.encoder != "libx264";
-    let preferred = encoding.encoder.clone();
-    let encoders = if hardware { vec![preferred.as_str(), "libx264"] } else { vec!["libx264"] };
-    for encoder in encoders {
-        encoding.encoder = encoder.into();
-        let mut kbps = initial;
-        let mut min = 100;
-        let mut max = MAX_VIDEO_KBPS;
-        let mut previous = None;
-        for _ in 0..if encoder == "libx264" { 4 } else { 3 } {
-            encoding.video = Rate::Kbps(kbps);
-            attempts += 1;
-            let bytes = match encode(binary, project, candidate.path(), &encoding, attempts, &mut notify) {
-                Ok(bytes) if bytes > 0 => bytes,
-                Ok(_) => { error = "The encoder produced an empty file.".into(); break; }
-                Err(reason) if reason == crate::render::CANCELLED => return Err(reason),
-                Err(reason) => { error = reason; break; }
-            };
-            if bytes <= limit && best.as_ref().is_none_or(|saved| bytes > saved.bytes) {
-                std::mem::swap(output, &mut candidate);
-                best = Some(outcome(&encoding, bytes, attempts, hardware && encoder == "libx264"));
-                if bytes >= close { return Ok(best.unwrap()); }
-            }
-            if bytes > limit {
-                max = max.min(kbps.saturating_sub(1));
-            } else {
-                min = min.max(kbps + 1);
-                // Very simple frames can saturate at the encoder's best quality.
-                if previous.is_some_and(|(rate, size)| kbps >= rate * 3 / 2 && bytes as f64 <= size as f64 * 1.02) {
-                    break;
-                }
-            }
-            if min > max { break; }
-            previous = Some((kbps, bytes));
-            kbps = ((f64::from(kbps) * aim / bytes as f64).round() as u32).clamp(min, max);
+    let seconds = f64::from(frames) / f64::from(FPS);
+    let audio_bytes = f64::from(encoding.audio_kbps) * 125.0 * seconds;
+    let video_budget = (limit as f64 * 0.97 - audio_bytes).max(0.0);
+    // A brief buffer allowance also keeps short clips from overshooting.
+    let mut kbps = ((video_budget / (125.0 * (seconds + RECOMPRESSION_BUFFER))) as u32).clamp(100, MAX_VIDEO_KBPS);
+    // Always recompress the first MP4, so an extra retry never adds another generation of loss.
+    for attempt in (initial.attempts + 1)..=(initial.attempts + 2) {
+        encoding.video = Rate::Kbps(kbps);
+        let source = EncodeSource::Composed { path: output.path(), frames };
+        let bytes = encode(binary, source, candidate.path(), &encoding, attempt, notify)?;
+        if bytes <= limit {
+            std::mem::swap(output, &mut candidate);
+            return Ok(outcome(&encoding, bytes, attempt, cpu_fallback));
         }
+        let measured = (bytes as f64 - audio_bytes).max(1.0);
+        let reduced = ((f64::from(kbps) * (video_budget / measured).min(0.95)) as u32).max(100);
+        if reduced >= kbps { break; }
+        kbps = reduced;
     }
-    let mut best = best.ok_or(error)?;
-    best.attempts = attempts;
-    Ok(best)
+    Err("The export could not be kept within the target size.".into())
 }
 
 /// Hardware encoders that actually encode a short test clip on this machine.
@@ -350,7 +370,7 @@ mod tests {
             if let Progress::Rendering { percent, .. } = event { progress.push(percent); }
         }).unwrap();
         let stream = &probe(output.path())["streams"][0];
-        assert!((950_000..=1_000_000).contains(&outcome.bytes), "{} bytes after {} encodes", outcome.bytes, outcome.attempts);
+        assert!((1..=1_000_000).contains(&outcome.bytes), "{} bytes after {} encodes", outcome.bytes, outcome.attempts);
         assert!(progress.iter().any(|&percent| percent > 0), "{progress:?}");
         assert_eq!((stream["width"].as_u64(), stream["height"].as_u64()), (Some(1920), Some(1080)));
         assert!(outcome.fps < 30, "{}", outcome.fps);
@@ -368,13 +388,13 @@ mod tests {
         for encoder in hardware_encoders(&ffmpeg) {
             let mut file = tempfile::NamedTempFile::new_in(folder.path()).unwrap();
             let outcome = export(&ffmpeg, &project, &mut file, &Options { encoder: Some(encoder.clone()), target_mb: Some(2.0), ..Default::default() }, |_| {}).unwrap();
-            assert!((1_900_000..=2_000_000).contains(&outcome.bytes) && probe(file.path())["streams"][0]["codec_name"] == "h264", "{encoder}: {}", outcome.bytes);
+            assert!((1..=2_000_000).contains(&outcome.bytes) && probe(file.path())["streams"][0]["codec_name"] == "h264", "{encoder}: {}", outcome.bytes);
             eprintln!("{encoder}: {} bytes, {} encodes, cpu fallback {}", outcome.bytes, outcome.attempts, outcome.cpu_fallback);
         }
     }
 
     #[test]
-    fn ffmpeg_exports_near_100mb_when_the_source_can_use_the_budget() {
+    fn ffmpeg_exports_within_100mb() {
         let (Some(engine), Some(source)) = (
             std::env::var_os("CAPSTUDIO_TEST_FFMPEG_DIR").map(std::path::PathBuf::from),
             std::env::var_os("CAPSTUDIO_TEST_LARGE_EXPORT").map(std::path::PathBuf::from),
@@ -391,7 +411,75 @@ mod tests {
         let mut output = tempfile::Builder::new().suffix(".mp4").tempfile().unwrap();
         let result = export(&ffmpeg, &project, &mut output, &options(Some(100.0)), |_| {}).unwrap();
         eprintln!("source: {source_bytes} bytes, 100 MB target: {} bytes, {} encodes", result.bytes, result.attempts);
-        assert!((95_000_000..=100_000_000).contains(&result.bytes));
+        assert!((1..=100_000_000).contains(&result.bytes));
+    }
+
+    #[test]
+    fn ffmpeg_saves_first_export_below_the_limit() {
+        let Some(engine) = std::env::var_os("CAPSTUDIO_TEST_FFMPEG_DIR").map(std::path::PathBuf::from) else { return; };
+        let ffmpeg = engine.join(format!("ffmpeg{}", std::env::consts::EXE_SUFFIX));
+        let folder = tempfile::tempdir().unwrap();
+        let source = folder.path().join("solid.mp4");
+        checked(command(&ffmpeg).args(["-v", "error", "-f", "lavfi", "-i", "color=c=blue:s=160x90:r=30:d=2",
+            "-an", "-c:v", "libx264"]).arg(&source).output()).unwrap();
+        let project: Project = serde_json::from_value(serde_json::json!({
+            "version":1, "title":"File limit", "size":"720", "canvas":[160, 90], "muted":[false],
+            "media":[{"id":"m","name":"m","path":source,"kind":"video","frames":60,"audio":false,"width":160,"height":90}],
+            "clips":[{"id":"c","mediaId":"m","track":0,"start":0,"sourceIn":0,"length":60,"volume":100}]
+        })).unwrap();
+        let mut output = tempfile::Builder::new().suffix(".mp4").tempfile_in(folder.path()).unwrap();
+        let options = Options { target_mb: Some(1.0), audio_kbps: Some(0), ..Default::default() };
+        let result = export(&ffmpeg, &project, &mut output, &options, |_| {}).unwrap();
+        assert!((1..950_000).contains(&result.bytes));
+        assert_eq!(result.attempts, 1);
+    }
+
+    #[test]
+    fn ffmpeg_recompresses_the_finished_video_and_copies_audio() {
+        let Some(engine) = std::env::var_os("CAPSTUDIO_TEST_FFMPEG_DIR").map(std::path::PathBuf::from) else { return; };
+        let ffmpeg = engine.join(format!("ffmpeg{}", std::env::consts::EXE_SUFFIX));
+        let ffprobe = engine.join(format!("ffprobe{}", std::env::consts::EXE_SUFFIX));
+        let folder = tempfile::tempdir().unwrap();
+        let mut output = tempfile::Builder::new().suffix(".mp4").tempfile_in(folder.path()).unwrap();
+        checked(command(&ffmpeg).args(["-v", "error", "-y", "-f", "lavfi", "-i",
+            "testsrc2=s=320x180:r=30:d=3,noise=alls=55:allf=t", "-f", "lavfi", "-i", "sine=f=440:d=3:r=48000",
+            "-c:v", "libx264", "-crf", "12", "-c:a", "aac", "-b:a", "96k", "-shortest"])
+            .arg(output.path()).output()).unwrap();
+        let probe = |args: &[&str], file: &Path| {
+            checked(command(&ffprobe).args(["-v", "error"]).args(args).arg(file).output()).unwrap().stdout
+        };
+        let audio_hashes = |file: &Path| {
+            let packets = probe(&["-select_streams", "a:0", "-show_packets", "-show_data_hash", "sha256",
+                "-show_entries", "packet=data_hash", "-of", "csv=p=0"], file);
+            String::from_utf8(packets).unwrap().lines().filter(|line| line.starts_with("SHA256:"))
+                .map(str::to_owned).collect::<Vec<_>>()
+        };
+        let video_props = |file: &Path| probe(&["-select_streams", "v:0", "-show_entries",
+            "stream=width,height,r_frame_rate,nb_frames,duration", "-of", "csv=p=0"], file);
+        let original_audio = audio_hashes(output.path());
+        let original_video = video_props(output.path());
+        assert!(!original_audio.is_empty() && !original_video.is_empty());
+        let original_bytes = output.as_file().metadata().unwrap().len();
+        let limit = 190_000;
+        assert!(original_bytes > limit);
+        let mut encoding = Encoding::standard(320, 180);
+        encoding.video = Rate::Kbps(6_000);
+        encoding.audio_kbps = 96;
+        let initial = outcome(&encoding, original_bytes, 1, false);
+        let mut recompression = vec![];
+        let result = fit_size(&ffmpeg, &mut output, encoding, 90, limit, initial, &mut |event| {
+            if let Progress::Rendering { attempt, percent: 0, recompressing, .. } = event {
+                recompression.push((attempt, recompressing));
+            }
+        }).unwrap();
+        assert!((2..=3).contains(&result.attempts));
+        assert_eq!(recompression, (2..=result.attempts).map(|attempt| (attempt, true)).collect::<Vec<_>>());
+        assert!((1..=limit).contains(&result.bytes));
+        assert_eq!(result.bytes, output.as_file().metadata().unwrap().len());
+        assert_eq!(video_props(output.path()), original_video);
+        assert_eq!(audio_hashes(output.path()), original_audio);
+        eprintln!("{} → {} bytes; {} recompressions, copied {} audio packets",
+            original_bytes, result.bytes, result.attempts - 1, original_audio.len());
     }
 
     #[test]

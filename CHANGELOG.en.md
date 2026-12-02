@@ -4,6 +4,12 @@
 
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [0.19.0] - 2026-12-02
+
+- The previous and next clip point controls below the canvas navigate across all tracks, including clip start and last frames and morph start and end points.
+- Playback preloads media for adjacent clips at hard cuts. If loading takes longer, playback holds the preceding frame and resumes from the first frame of the next clip.
+- MP4 exports with a maximum file size save the first result within the limit. If the first file exceeds the limit, CapStudio recompresses its video and copies the AAC audio unchanged.
+
 ## [0.18.0] - 2026-12-01
 
 - Add No audio to the Audio (AAC) list in the Export MP4 dialog. It writes an MP4 without an audio track, and a file size limit then goes entirely to the video.

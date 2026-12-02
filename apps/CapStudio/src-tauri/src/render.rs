@@ -1854,9 +1854,10 @@ pub fn cancelled() -> bool {
     CANCEL.load(std::sync::atomic::Ordering::SeqCst)
 }
 
-fn run_with_progress(process: &mut Command, frames: u32, report: &mut dyn FnMut(u8)) -> Result<(), String> {
+pub(crate) fn run_with_progress(process: &mut Command, frames: u32, report: &mut dyn FnMut(u8)) -> Result<(), String> {
     use std::io::{BufRead, BufReader, Read, Seek};
     use std::process::Stdio;
+    if cancelled() { return Err(CANCELLED.into()); }
     let mut log = tempfile::tempfile().map_err(crate::error)?;
     let mut child = process.args(["-nostats", "-stats_period", "0.25", "-progress", "pipe:1"])
         .stdout(Stdio::piped())
@@ -1879,6 +1880,7 @@ fn run_with_progress(process: &mut Command, frames: u32, report: &mut dyn FnMut(
         }
     }
     let status = child.wait().map_err(crate::error)?;
+    if cancelled() { return Err(CANCELLED.into()); }
     let mut stderr = Vec::new();
     if !status.success() {
         log.rewind().map_err(crate::error)?;
